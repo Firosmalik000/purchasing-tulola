@@ -14,7 +14,6 @@ export default function Appearance() {
                 <Heading
                     variant="small"
                     title="Appearance settings"
-                    description="Update the appearance settings for your account"
                 />
                 <AppearanceTabs />
             </div>

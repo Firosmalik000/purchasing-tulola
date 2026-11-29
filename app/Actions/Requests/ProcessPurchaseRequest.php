@@ -40,14 +40,12 @@ class ProcessPurchaseRequest
             $approvalsKeyed = collect($approvals)->keyBy('id');
 
             $central = Store::centralStore();
-            if ($central) {
-                $stockLines = $lines->where('type', PurchaseRequestItemType::STOCK);
-                $available = $this->availability->available($central, $stockLines->pluck('item_id')->all(), lock: true, excludeRequestId: $purchaseRequest->id);
-                foreach ($stockLines->groupBy('item_id') as $itemId => $itemLines) {
-                    $quantity = $itemLines->sum(fn (PurchaseRequestItem $line) => $approvalMap[$line->id]);
-                    if ($quantity > ($available[$itemId] ?? 0)) {
-                        throw ValidationException::withMessages(['stock' => 'Stok tersedia di Kantor Pusat tidak mencukupi untuk persetujuan. Periksa stok dan permintaan aktif lainnya.']);
-                    }
+            $stockLines = $lines->where('type', PurchaseRequestItemType::STOCK);
+            $available = $central ? $this->availability->available($central, $stockLines->pluck('item_id')->all(), lock: true, excludeRequestId: $purchaseRequest->id) : [];
+            foreach ($stockLines->groupBy('item_id') as $itemId => $itemLines) {
+                $quantity = $itemLines->sum('requested_quantity');
+                if ($quantity > ($available[$itemId] ?? 0)) {
+                    throw ValidationException::withMessages(['stock' => 'Stok tersedia di Kantor Pusat tidak mencukupi untuk persetujuan. Periksa stok dan permintaan aktif lainnya.']);
                 }
             }
 

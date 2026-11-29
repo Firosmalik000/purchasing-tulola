@@ -1,72 +1,90 @@
 # Indeks dokumentasi Purchasing Tulola
 
-Rekonsiliasi terakhir: 2026-11-06 (Asia/Jakarta).
+Rekonsiliasi terakhir: 2026-11-29 (Asia/Jakarta).
 
-Checkpoint menyimpan kemampuan source saat ini, batas aturan bisnis, bukti verifikasi,
-dan langkah berikutnya. Source dan test menjadi bukti implementasi; catatan ini bukan
-persetujuan produk baru. Dokumen bertanggal pada masa mendatang boleh menjadi riwayat,
-tetapi status aktif tetap diperbarui pada checkpoint pemilik modul.
+## Current working-tree reconciliation — 2026-11-29
 
-## Current working-tree reconciliation — 2026-11-06
+- Pemilik menetapkan nama tampilan cukup Tulola/TULOLA pada dokumen dan email.
+  Identitas badan usaha tetap PT. Napak Tilas Seni.
 
-- Pengguna meminta push seluruh perubahan pada branch `main` ke `origin`, termasuk
-  `.env.example` dan `vite.config.ts` yang sebelumnya dipertahankan sebagai perubahan lokal.
-- Remote diverifikasi dan fetch selesai; HEAD dan origin/main sama sebelum commit.
-- Dua whitespace dirapikan tanpa mengubah perilaku. Preflight menjalankan CI lengkap
-  dan build; bootstrap composer setup dilewati agar key/database aplikasi tetap.
-- Tidak menjalankan migrasi, seeding, koreksi data operasional atau email nyata.
-  Hasil final preflight dicatat pada panduan pengembangan; status push dibuktikan
-  dari Git saat serah terima.
+- Excel laporan/inventory/bank memakai format bersama; valuasi, total kosong,
+  metadata/filter, header/footer dan cetak diselaraskan.
+  [Implementasi dan bukti Excel](../excel-audit.md).
 
-## Current working-tree reconciliation — 2026-11-05
+- Seluruh Blade PDF/cetak berada di `resources/views/pdf/`, termasuk header/footer
+  bersama; PDF dirender melalui `PdfDocument`.
+- PDF/cetak memakai header/footer bersama; deskripsi pengantar dihapus. Enam temuan
+  sinkronisasi/layout ditangani dan render kosong/panjang diperiksa.
+  [Implementasi dan bukti](../pdf-audit.md).
 
-- Audit tanggal lintas modul mengganti 17 native date input dan satu datetime-local
-  dengan tampilan DD/MM/YYYY yang konsisten; payload/callback tetap ISO. PR, order,
-  penerimaan, bank permintaan toko, inventaris dan filter laporan tercakup.
-  QA browser PR/order serta 15 test frontend / 45 assertions lulus. Tidak ada
-  dependensi, schema atau mutasi transaksi operasional pada audit ini.
+- Seluruh filter tanggal berpasangan memakai satu DateRangePicker bersama,
+  parameter date_from/date_to ISO tetap. QA PR/laporan dan ekspor terverifikasi;
+  [bukti date range](../development.md#filter-date-range--2026-11-29).
+- Riwayat operasional diseragamkan menjadi timeline; detail PR/order terhubung dari
+  pengajuan sampai receipt/selesai berdasarkan catatan nyata. Scope toko tetap
+  terisolasi. Tab mutasi stok mempertahankan filter, pagination dan drawer detail.
+  [Bukti timeline](../development.md#timeline-riwayat-operasional--2026-11-29).
+- Konfirmasi global kini memakai modal tengah; drawer untuk detail/create/edit.
+  Helper text berulang dikurangi dengan tetap menjaga label, validasi dan data penting.
+  QA Review/persetujuan lokal berhasil: PR demo #3 menghasilkan draft order #12
+  hanya setelah konfirmasi. Pemilik mengizinkan data lokal diproses. Lihat
+  [bukti modal](../development.md#modal-konfirmasi-global--2026-11-29).
+- Footer drawer global diseragamkan: Tutup kiri, aksi kanan dan menu Dokumen untuk
+  order/laporan. Gate 207 backend + 52 frontend lulus. Insiden QA PR demo #2 yang
+  menghasilkan draft order #11 dicatat pada [checkpoint purchasing](checkpoint/purchasing.md);
+  data belum dipulihkan. [Bukti/batas QA](../development.md#footer-drawer-global--2026-11-29).
+- Drawer PR pusat memakai timeline dan tautan order terkait. Kekurangan satu barang
+  reguler terhadap jumlah diminta memblokir seluruh approval di UI dan server;
+  cadangan sendiri dikecualikan. Lihat [checkpoint purchasing](checkpoint/purchasing.md)
+  dan [bukti verifikasi](../development.md#drawer-pr-timeline-stok-dan-order--2026-11-29).
+- Audit performa lanjutan menemukan marker Vite development muncul kembali.
+  VITE_USE_BUILD=true kini mempertahankan aset production lokal meskipun Vite hidup; font tak terpakai dihapus, cakupan Tailwind dibatasi, kontras
+  primary tema gelap diperbaiki dan meta description ditambahkan. Pengukuran skor
+  baru belum diukur. PR pusat kini bisa dibuka; ?herd=preview mematikan widget
+  development Herd untuk pengukuran aplikasi. Lihat
+  [bukti audit](../development.md#audit-lighthouse-laporan--2026-11-29).
 
-- Baseline pertama dibuat dari branch `main`, HEAD `0cb4408`, beserta working tree saat diperiksa.
-- Perubahan lokal `.env.example` dan `vite.config.ts` sudah ada sebelum tugas dokumentasi ini dan dipertahankan.
-- Tugas ini menambahkan panduan agent, peta arsitektur, panduan pengembangan, serta empat checkpoint. `AGENTS.md` dikeluarkan dari `.gitignore` agar panduan ikut dibagikan melalui Git.
-- Perbaikan lanjutan menutup celah otorisasi pembuatan order Bank Permintaan untuk Management, menyelaraskan kontrak tipe dan query, serta mempertahankan aturan stok kurang sesuai pilihan pengguna. Schema dan dependensi tidak berubah.
-- Hasil pemeriksaan baseline dicatat pada [panduan pengembangan](../development.md#baseline-verifikasi-2026-11-05).
-- Seeder stok manual ditambahkan dan dijalankan pada MySQL lokal: 64 saldo baru untuk 32 item master di HO-JKT dan PP, disertai 64 mutasi. Saldo/standar lama, master item dan data DEMO dipertahankan. Lihat [cara menggunakan seeder](../../README.md#stok-untuk-pengujian-manual).
-- Verifikasi setelah perbaikan: `composer ci:check` lulus; PHPStan 0 error, 180/180 feature test lulus dengan 1538 assertions, TypeScript/Pint lulus. Build dan validasi 4 checkpoint lulus. Sebelas pengecualian baseline usang dihapus tanpa menambah pengecualian baru. Belum ada unit suite terpisah, pengukuran coverage, atau test browser otomatis.
+## Current working-tree reconciliation — 2026-11-29
+
+- Temuan drawer, pagination, filter/rekap/ekspor serta state validasi diperbaiki.
+  Bukti dan batas per menu ada di [matriks audit UI](../ui-audit.md).
+  QA browser PIC dengan penugasan aktif dan PDF visual masih pending.
+
+## Current working-tree reconciliation — 2026-11-27
+
+- Laporan memakai katalog kartu penuh halaman; data, filter dan aksi ekspor dibuka
+  dalam satu drawer compact; filter inline dan aksi ekspor langsung di toolbar.
+  Helper text laporan dibersihkan; label/error/snapshot dipertahankan.
+- Rekap Distribusi Purchasing default Semua Toko; toko terpilih mengubah cakupan,
+  alokasi dan metadata dokumen. Header pemohon diganti ringkasan rekap; PDF/cetak
+  memakai context yang sama. [Bukti](../development.md#rekap-cakupan-toko--2026-11-27).
+- Baris datatable master, purchasing, inventory dan laporan dapat dibuka ke drawer
+  melalui klik/Enter/Spasi. Kontrol di dalam baris tetap terpisah. Inventory memakai
+  edit stok yang tersedia; stok toko membuka create PR. Semua UI detail/create/edit
+  tetap drawer, termasuk preview sampel. Lihat
+  [bukti klik baris](../development.md#klik-baris-dan-drawer--2026-11-27).
+- Drawer global diterapkan lintas master data, inventory dan purchasing. Detail/edit
+  berbagi field, sedangkan header/footer tetap dan body dapat di-scroll. CI dan build
+  lulus; QA browser pusat terarah selesai tanpa menyimpan transaksi. QA PIC belum
+  dilakukan. Lihat [bukti drawer](../development.md#drawer-global--2026-11-27).
+- Struktur tetap Laravel + Inertia. Backend memakai route/middleware, Form Request,
+  policy, controller, action/service dan Eloquent; tidak ada layer repository baru.
+- Form PR toko dipisah menjadi halaman orkestrasi dan komponen fitur stok/khusus
+  di `resources/js/features/purchase-requests/`. Kontrak props dan payload tetap.
+- Perubahan lokal layout/drawer serta halaman pusat sudah ada sebelum tugas ini;
+  dipertahankan dan tidak diklaim sebagai hasil refactor.
+- Hasil verifikasi terbaru ada pada checkpoint platform/purchasing. Riwayat
+  pemeriksaan lama bukan bukti pengujian working tree terbaru.
+
+## Mulai dari konteks minimum
+
+1. Baca checkpoint pemilik modul pada tabel berikut.
+2. Gunakan [peta modul](module-map.md) untuk memilih source dan test yang relevan.
+3. Baca [arsitektur](../architecture.md) untuk batas lintas layer, atau
+   [panduan pengembangan](../development.md) untuk perintah pemeriksaan.
+4. Baca arsip hanya bila membutuhkan alasan atau bukti historis.
 
 ## Checkpoint Registry
-
-Instruksi lanjutan pengguna mengubah aturan stok: reservasi dimulai saat pengajuan
-PR, sehingga toko lain hanya dapat meminta stok yang belum dicadangkan. Approval
-memeriksa ulang stok bebas dan penerimaan ditolak bila stok fisik pusat kurang.
-Aturan lama penerimaan penuh saat stok kurang sudah digantikan. Tidak ada schema/
-dependensi baru atau mutasi database aplikasi pada tugas reservasi. Verifikasi
-terbaru setelah perluasan regresi reservasi menjadi 13 skenario:
-`composer ci:check` dan `bun run build` lulus; 193/193 feature test,
-1697 assertions, PHPStan 0 error, Pint/TypeScript lulus. Detail pada checkpoint
-purchasing/inventory dan panduan pengembangan.
-
-Perbaikan UX validasi PR menghapus toast ganda dan membatasi input jumlah sesuai
-stok tersedia; stok 0 membuat kolom hanya-baca. Test frontend Bun baru: 7 lulus /
-15 assertions, tanpa dependensi tambahan. CI backend tetap 193/193 test lulus.
-Uji browser dicoba tetapi dihentikan alat karena URL Chrome tidak dapat dipastikan.
-
-Review sebelum push memperbaiki guard form PR dari `onSubmit` ke `onBefore`
-sesuai implementasi Inertia, menambahkan dua test render komponen, serta memasukkan
-9 test frontend / 26 assertions ke `composer ci:check`. Preflight CI/test/build
-lulus dengan bootstrap `composer setup` sengaja dilewati agar tidak mengganti key
-atau memigrasi database aplikasi. Commit/push belum dijalankan.
-
-Hasil final review: race edit draft terlambat juga ditutup dengan row lock dan
-pemeriksaan status dalam action. Preflight akhir lulus: 194/194 feature test,
-1702 assertions; 9/9 frontend test, 26 assertions; TypeScript/Pint/PHPStan/build
-lulus, empat checkpoint valid dan 19 tautan dokumentasi lokal valid. Bootstrap
-tetap dilewati, tanpa commit/push atau mutasi database aplikasi.
-
-Landing internal kini disederhanakan menjadi satu layar modern. Browser in-app
-memverifikasi tanpa scroll pada desktop 1280x720, ponsel 390x844 dan landscape
-844x390, serta CTA tamu ke login. Ini verifikasi halaman welcome saja, bukan QA
-formulir purchasing atau concurrency MySQL. Detail pada checkpoint platform.
 
 | Modul | Checkpoint | Kepemilikan | Status |
 | --- | --- | --- | --- |
@@ -75,17 +93,23 @@ formulir purchasing atau concurrency MySQL. Detail pada checkpoint platform.
 | Inventory | [inventory.md](checkpoint/inventory.md) | Stok, valuasi, standar, batch dan ledger mutasi | Baseline source tercatat |
 | Reporting | [reporting.md](checkpoint/reporting.md) | Dashboard, laporan manajemen dan ekspor | Baseline source tercatat |
 
-## Panduan pendukung
+## Aturan lintas modul
 
-- [Arsitektur dan aliran data](../architecture.md)
-- [Pengembangan, verifikasi dan pemeliharaan checkpoint](../development.md)
+- Kuantitas dan uang berupa integer. Otorisasi dan batas status tetap di server,
+  termasuk super admin. Pertahankan transaksi, row lock dan audit stok.
+- Draft PR belum mencadangkan stok; submit mulai mencadangkan. Approval memeriksa
+  stok bebas di luar cadangan sendiri; receipt ditolak bila stok fisik kurang.
+- Migrasi/seeding database aplikasi memerlukan otorisasi. Test menggunakan SQLite
+  in-memory; hasilnya tidak membuktikan concurrency MySQL atau deployment.
+- Deployment, email nyata, QA operator menyeluruh dan concurrency belum dibuktikan.
+
+## Riwayat dan panduan
+
+- [Indeks historis sampai 2026-11-06](history/context-through-2026-11-06.md)
 - [Setup dan simulasi lokal](../../README.md)
-- [Aturan agent repositori](../../AGENTS.md)
+- [Aturan agent](../../AGENTS.md)
 
 ## Handoff & Branch Context
 
-Baseline ini bukan audit keamanan menyeluruh atau pernyataan siap produksi.
-Status deployment, migrasi database aplikasi, dan persetujuan QA manual belum diverifikasi.
-Tidak ada fitur lanjutan yang otomatis disetujui melalui dokumentasi ini.
-Pada tugas berikutnya, baca checkpoint terkait, cocokkan dengan diff terbaru, lalu
-perbarui catatan berdasarkan perubahan yang benar-benar dilakukan.
+Checkpoint mencatat source, invariant dan bukti; bukan persetujuan produk baru.
+Periksa status Git sebelum bekerja dan pertahankan perubahan pengguna.

@@ -13,7 +13,7 @@ import {
     Users,
     Warehouse,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -46,10 +46,14 @@ function CollapsibleNavGroup({
     items,
     defaultOpen = false,
 }: CollapsibleNavGroupProps) {
-    const { isCurrentUrl } = useCurrentUrl();
-    const hasActiveChild = items.some((item) => isCurrentUrl(item.href));
+    const { currentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const hasActiveChild = items.some((item) => isCurrentOrParentUrl(item.href));
     // Default collapsed (closed) unless user is currently on one of the child pages!
     const [isOpen, setIsOpen] = useState(hasActiveChild || defaultOpen);
+
+    useEffect(() => {
+        if (hasActiveChild) setIsOpen(true);
+    }, [currentUrl, hasActiveChild]);
 
     if (items.length === 0) return null;
 
@@ -76,7 +80,7 @@ function CollapsibleNavGroup({
             <CollapsibleContent className="pt-0.5">
                 <SidebarMenu className="gap-0.5 pl-1.5">
                     {items.map((item) => {
-                        const active = isCurrentUrl(item.href);
+                        const active = isCurrentOrParentUrl(item.href);
                         return (
                             <SidebarMenuItem key={item.title}>
                                 <SidebarMenuButton
@@ -86,7 +90,7 @@ function CollapsibleNavGroup({
                                     tooltip={{ children: item.title }}
                                     className="h-7.5 rounded-md text-xs transition-colors hover:bg-muted data-[active=true]:bg-primary data-[active=true]:font-medium data-[active=true]:text-primary-foreground"
                                 >
-                                    <Link href={item.href} prefetch>
+                                    <Link href={item.href} prefetch aria-current={active ? 'page' : undefined}>
                                         {item.icon && (
                                             <item.icon className="size-3.5 shrink-0" />
                                         )}

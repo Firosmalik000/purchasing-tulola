@@ -17,6 +17,7 @@ use App\Models\Receipt;
 use App\Models\ReceiptItem;
 use App\Models\Store;
 use App\Services\PurchasingNotificationService;
+use App\Services\PurchasingTimeline;
 use App\Support\Paging;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -71,7 +72,7 @@ class IncomingOrderController extends Controller
         ]);
     }
 
-    public function show(Request $request, PurchaseOrder $purchaseOrder): Response
+    public function show(Request $request, PurchaseOrder $purchaseOrder, PurchasingTimeline $timeline): Response
     {
         $stores = $this->assignedStores($request);
         $store = $this->selectedStore($stores, $request->integer('store_id'));
@@ -82,6 +83,7 @@ class IncomingOrderController extends Controller
         abort_if($purchaseOrder->items->flatMap->allocations->isEmpty(), 404);
 
         return Inertia::render('store/incoming/show', [
+            'timeline' => $timeline->forOrder($purchaseOrder, $store->id),
             'purchaseOrder' => $this->detail($purchaseOrder),
             'store' => $store->only(['id', 'code', 'name']),
         ]);

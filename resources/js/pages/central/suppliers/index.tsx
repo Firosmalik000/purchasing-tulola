@@ -1,24 +1,21 @@
-import { Form, Head } from '@inertiajs/react';
-import { MoreHorizontal, Pencil, Plus, Search, Truck } from 'lucide-react';
-import { useState } from 'react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
+import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/common/drawer';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageHeader } from '@/components/common/page-header';
 import {
     PaginationLinks,
     type PaginationLink,
 } from '@/components/common/pagination-links';
+import { RecordCheckbox as Checkbox, RecordForm as Form, RecordInput as Input, RecordTextarea, RecordView } from '@/components/common/record-fields';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+import { Head } from '@inertiajs/react';
+import { MoreHorizontal, Pencil, Plus, Search, Truck } from 'lucide-react';
+import { useState } from 'react';
+
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -26,7 +23,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+
 import { Label } from '@/components/ui/label';
 
 type Supplier = {
@@ -50,6 +47,7 @@ type Props = {
 };
 
 export default function SupplierIndex({ suppliers, filters }: Props) {
+    const [detailMode, setDetailMode] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(
         null,
@@ -66,11 +64,11 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                     badge="Master"
                     title="Supplier"
                     actions={
-                        <Dialog
+                        <Drawer
                             open={createDialogOpen}
                             onOpenChange={setCreateDialogOpen}
                         >
-                            <DialogTrigger asChild>
+                            <DrawerTrigger asChild>
                                 <Button
                                     size="sm"
                                     className="h-8 text-xs shadow-xs"
@@ -78,23 +76,24 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                     <Plus className="mr-1.5 size-3.5" />
                                     Tambah Supplier
                                 </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle className="text-base font-semibold">
+                            </DrawerTrigger>
+                            <DrawerContent className="sm:max-w-2xl">
+                                <DrawerHeader>
+                                    <DrawerTitle className="text-base font-semibold">
                                         Tambah Mitra Supplier Baru
-                                    </DialogTitle>
-                                </DialogHeader>
+                                    </DrawerTitle>
+                                </DrawerHeader>
                                 <Form
                                     action="/central/suppliers"
                                     method="post"
-                                    className="space-y-3 pt-2"
+                                    className="flex min-h-0 flex-1 flex-col"
                                     onSuccess={() => setCreateDialogOpen(false)}
                                     resetOnSuccess
                                 >
                                     {({ errors, processing }) => (
                                         <>
-                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <DrawerBody>
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                 <div className="space-y-1">
                                                     <Label className="text-xs font-medium">
                                                         Kode Rekanan *
@@ -111,7 +110,7 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-1">
+                                                <div className="space-y-1">
                                                 <Label className="text-xs font-medium">
                                                     Nama Perusahaan / Supplier *
                                                 </Label>
@@ -126,7 +125,7 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                 />
                                             </div>
 
-                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                 <div className="space-y-1">
                                                     <Label className="text-xs font-medium">
                                                         Kontak PIC
@@ -157,7 +156,7 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-1">
+                                                <div className="space-y-1">
                                                 <Label className="text-xs font-medium">
                                                     Email Korespondensi
                                                 </Label>
@@ -172,38 +171,38 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                 />
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <Label className="text-xs font-medium">
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs font-medium">
                                                     Alamat Lengkap
                                                 </Label>
-                                                <textarea
-                                                    name="address"
-                                                    rows={2}
-                                                    placeholder="Alamat kantor atau pabrik..."
-                                                    className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                                                />
-                                                <InputError
-                                                    message={errors.address}
-                                                />
-                                            </div>
+                                                    <RecordTextarea
+                                                        name="address"
+                                                        rows={2}
+                                                        placeholder="Alamat kantor atau pabrik..."
+                                                        className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                    />
+                                                    <InputError
+                                                message={errors.address}
+                                            />
+                                                </div>
 
-                                            <label className="flex items-center gap-2 pt-1 text-xs">
-                                                <input
-                                                    type="hidden"
-                                                    name="is_active"
-                                                    value="0"
-                                                />
-                                                <Checkbox
+                                                <label className="flex items-center gap-2 pt-1 text-xs">
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_active"
+                                                        value="0"
+                                                    />
+                                                    <Checkbox
                                                     name="is_active"
                                                     value="1"
                                                     defaultChecked
                                                 />
-                                                <span>
+                                                    <span>
                                                     Supplier Langsung Aktif
                                                 </span>
-                                            </label>
-
-                                            <div className="flex justify-end gap-2 pt-2">
+                                                </label>
+                                            </DrawerBody>
+                                            <DrawerFooter>
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -214,9 +213,7 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                             false,
                                                         )
                                                     }
-                                                >
-                                                    Batal
-                                                </Button>
+                                                >Tutup</Button>
                                                 <Button
                                                     type="submit"
                                                     size="sm"
@@ -225,12 +222,12 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                 >
                                                     Simpan Supplier
                                                 </Button>
-                                            </div>
+                                            </DrawerFooter>
                                         </>
                                     )}
                                 </Form>
-                            </DialogContent>
-                        </Dialog>
+                            </DrawerContent>
+                        </Drawer>
                     }
                 />
 
@@ -266,53 +263,52 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                 <EmptyState
                                     icon={Truck}
                                     title="Belum ada supplier terdaftar"
-                                    description="Gunakan tombol Tambah Supplier untuk mencatat sumber pembaruan stok."
                                 />
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-left text-xs">
-                                    <thead>
-                                        <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                            <th className="w-12 px-3 py-2.5 text-center">
+                                <Table className="w-full border-collapse text-left text-xs">
+                                    <TableHeader>
+                                        <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                            <TableHead className="w-12 px-3 py-2.5 text-center">
                                                 #
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Kode
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Nama Perusahaan / Supplier
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Kontak & Telp
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Email
-                                            </th>
-                                            <th className="px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-center">
                                                 Status
-                                            </th>
-                                            <th className="w-16 px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="w-16 px-3 py-2.5 text-center">
                                                 Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/40">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/40">
                                         {suppliers.data.map((supplier, idx) => (
-                                            <tr
+                                            <DataTableRow
                                                 key={supplier.id}
                                                 className="transition-colors hover:bg-muted/30"
-                                            >
-                                                <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                             onOpen={() => { setDetailMode(true); setEditingSupplier(supplier); }}>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                     {(currentPage - 1) *
                                                         perPage +
                                                         idx +
                                                         1}
-                                                </td>
-                                                <td className="px-3 py-2.5 font-mono text-[11px] font-semibold text-primary">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 font-mono text-[11px] font-semibold text-primary">
                                                     {supplier.code}
-                                                </td>
-                                                <td className="px-3 py-2.5">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5">
                                                     <span className="font-semibold text-foreground">
                                                         {supplier.name}
                                                     </span>
@@ -321,8 +317,8 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                             {supplier.address}
                                                         </p>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-muted-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                     <div>
                                                         {supplier.contact_person ??
                                                             '-'}
@@ -332,11 +328,11 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                             {supplier.phone}
                                                         </div>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-muted-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                     {supplier.email ?? '-'}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <Badge
                                                         variant={
                                                             supplier.is_active
@@ -349,8 +345,8 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                             ? 'Aktif'
                                                             : 'Nonaktif'}
                                                     </Badge>
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger
                                                             asChild
@@ -373,12 +369,9 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                             <DropdownMenuLabel className="text-[10px] text-muted-foreground">
                                                                 Pilihan
                                                             </DropdownMenuLabel>
+                                                            <DropdownMenuItem onClick={() => { setDetailMode(true); setEditingSupplier(supplier); }}>Detail Supplier</DropdownMenuItem>
                                                             <DropdownMenuItem
-                                                                onClick={() =>
-                                                                    setEditingSupplier(
-                                                                        supplier,
-                                                                    )
-                                                                }
+                                                                onClick={() => { setDetailMode(false); setEditingSupplier(supplier); }}
                                                                 className="cursor-pointer"
                                                             >
                                                                 <Pencil className="mr-2 size-3.5" />
@@ -386,11 +379,11 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </DataTableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
                         <div className="border-t border-border/40 p-3">
@@ -401,27 +394,29 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
 
                 {/* Edit Supplier Dialog */}
                 {editingSupplier && (
-                    <Dialog
-                        open={!!editingSupplier}
-                        onOpenChange={(open) =>
-                            !open && setEditingSupplier(null)
-                        }
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle className="text-base font-semibold">
-                                    Edit Supplier: {editingSupplier.name}
-                                </DialogTitle>
-                            </DialogHeader>
-                            <Form
-                                action={`/central/suppliers/${editingSupplier.id}`}
-                                method="put"
-                                className="space-y-3 pt-2"
-                                onSuccess={() => setEditingSupplier(null)}
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <RecordView readOnly={detailMode}>
+                        <Drawer
+                            open={!!editingSupplier}
+                            onOpenChange={(open) =>
+                                !open && setEditingSupplier(null)
+                            }
+                        >
+                            <DrawerContent className="sm:max-w-2xl">
+                                <DrawerHeader>
+                                    <DrawerTitle className="text-base font-semibold">
+                                        {detailMode ? 'Detail' : 'Edit'} Supplier: {editingSupplier.name}
+                                    </DrawerTitle>
+                                </DrawerHeader>
+                                <Form
+                                    action={`/central/suppliers/${editingSupplier.id}`}
+                                    method="put"
+                                    className="flex min-h-0 flex-1 flex-col"
+                                    onSuccess={() => setEditingSupplier(null)}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <DrawerBody>
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                             <div className="space-y-1">
                                                 <Label className="text-xs font-medium">
                                                     Kode Rekanan *
@@ -440,7 +435,7 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1">
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Nama Supplier *
                                             </Label>
@@ -455,7 +450,7 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                             <InputError message={errors.name} />
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                             <div className="space-y-1">
                                                 <Label className="text-xs font-medium">
                                                     Kontak PIC
@@ -492,7 +487,7 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1">
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Email
                                             </Label>
@@ -509,44 +504,44 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                             />
                                         </div>
 
-                                        <div className="space-y-1">
-                                            <Label className="text-xs font-medium">
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs font-medium">
                                                 Alamat
                                             </Label>
-                                            <textarea
-                                                name="address"
-                                                rows={2}
-                                                defaultValue={
-                                                    editingSupplier.address ??
-                                                    ''
-                                                }
-                                                className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                                            />
-                                            <InputError
+                                                    <RecordTextarea
+                                                        name="address"
+                                                        rows={2}
+                                                        defaultValue={
+                                                            editingSupplier.address ??
+                                                            ''
+                                                        }
+                                                        className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                    />
+                                                    <InputError
                                                 message={errors.address}
                                             />
-                                        </div>
+                                                </div>
 
-                                        <label className="flex items-center gap-2 pt-1 text-xs">
-                                            <input
-                                                type="hidden"
-                                                name="is_active"
-                                                value="0"
-                                            />
-                                            <Checkbox
+                                                <label className="flex items-center gap-2 pt-1 text-xs">
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_active"
+                                                        value="0"
+                                                    />
+                                                    <Checkbox
                                                 name="is_active"
                                                 value="1"
                                                 defaultChecked={
                                                     editingSupplier.is_active
                                                 }
                                             />
-                                            <span>
+                                                    <span>
                                                 Supplier Aktif Bekerjasama
                                             </span>
-                                        </label>
-
-                                        <div className="flex justify-end gap-2 pt-2">
-                                            <Button
+                                                </label>
+                                            </DrawerBody>{detailMode ? <DrawerFooter><Button type="button" variant="outline" onClick={() => setEditingSupplier(null)}>Tutup</Button><Button type="button" onClick={() => setDetailMode(false)}>Edit Supplier</Button>
+                                            </DrawerFooter> : (<DrawerFooter>
+                                                <Button
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
@@ -554,10 +549,8 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                                 onClick={() =>
                                                     setEditingSupplier(null)
                                                 }
-                                            >
-                                                Batal
-                                            </Button>
-                                            <Button
+                                            >Tutup</Button>
+                                                <Button
                                                 type="submit"
                                                 size="sm"
                                                 className="h-8 text-xs font-medium"
@@ -565,12 +558,13 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
                                             >
                                                 Simpan Perubahan
                                             </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
+                                            </DrawerFooter>)}
+                                        </>
+                                    )}
+                                </Form>
+                            </DrawerContent>
+                        </Drawer>
+                    </RecordView>
                 )}
             </main>
         </>

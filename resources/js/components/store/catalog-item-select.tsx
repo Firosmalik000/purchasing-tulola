@@ -4,6 +4,7 @@ import {
     useEffect,
     useMemo,
     useRef,
+    useId,
     useState,
 } from 'react';
 import {
@@ -47,6 +48,39 @@ interface CatalogItemSelectProps {
     error?: string;
 }
 
+export function groupCatalogItems(items: CatalogItem[]) {
+    const groups: {
+        categoryId: string;
+        categoryName: string;
+        items: CatalogItem[];
+    }[] = [];
+
+    const groupMap = new Map<
+        string,
+        { categoryId: string; categoryName: string; items: CatalogItem[] }
+    >();
+
+    items.forEach((item) => {
+        const key = item.category?.name
+            ? String(item.category.id)
+            : 'uncategorized';
+        const name = item.category?.name ?? 'Lainnya';
+        let group = groupMap.get(key);
+        if (!group) {
+            group = {
+                categoryId: key,
+                categoryName: name,
+                items: [],
+            };
+            groupMap.set(key, group);
+            groups.push(group);
+        }
+        group.items.push(item);
+    });
+
+    return groups;
+}
+
 export function CatalogItemSelect({
     name,
     value,
@@ -62,6 +96,7 @@ export function CatalogItemSelect({
     const [search, setSearch] = useState('');
     const [activeCategory, setActiveCategory] = useState<string>('ALL');
     const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+    const optionsId = useId();
 
     const searchInputRef = useRef<HTMLInputElement>(null);
     const optionsListRef = useRef<HTMLDivElement>(null);
@@ -122,39 +157,9 @@ export function CatalogItemSelect({
         });
     }, [items, search, activeCategory]);
 
-    // Group items by category
-    const groupedItems = useMemo(() => {
-        const groups: {
-            categoryId: string;
-            categoryName: string;
-            items: CatalogItem[];
-        }[] = [];
-
-        const groupMap = new Map<
-            string,
-            { categoryId: string; categoryName: string; items: CatalogItem[] }
-        >();
-
-        filteredItems.forEach((item) => {
-            const key = item.category?.name
-                ? String(item.category.id)
-                : 'uncategorized';
-            const name = item.category?.name ?? 'Lainnya';
-            let group = groupMap.get(key);
-            if (!group) {
-                group = {
-                    categoryId: key,
-                    categoryName: name,
-                    items: [],
-                };
-                groupMap.set(key, group);
-                groups.push(group);
-            }
-            group.items.push(item);
-        });
-
-        return groups;
-    }, [filteredItems]);
+    const groupedItems = useMemo(() => groupCatalogItems(filteredItems), [filteredItems]);
+    const keyboardItems = useMemo(() => groupedItems.flatMap((group) => group.items), [groupedItems]);
+    useEffect(() => { setHighlightedIndex(-1); }, [search, activeCategory]);
 
     const handleOpenChange = (open: boolean) => {
         setIsOpen(open);
@@ -178,27 +183,28 @@ export function CatalogItemSelect({
 
     // Keyboard navigation inside search input
     const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-        if (filteredItems.length === 0) return;
+        if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) e.preventDefault();
+        if (keyboardItems.length === 0) return;
 
         if (e.key === 'ArrowDown') {
             e.preventDefault();
             setHighlightedIndex((prev) =>
-                prev < filteredItems.length - 1 ? prev + 1 : 0,
+                prev < keyboardItems.length - 1 ? prev + 1 : 0,
             );
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             setHighlightedIndex((prev) =>
-                prev > 0 ? prev - 1 : filteredItems.length - 1,
+                prev > 0 ? prev - 1 : keyboardItems.length - 1,
             );
         } else if (e.key === 'Enter') {
             e.preventDefault();
             if (
                 highlightedIndex >= 0 &&
-                highlightedIndex < filteredItems.length
+                highlightedIndex < keyboardItems.length
             ) {
-                handleSelect(filteredItems[highlightedIndex]);
-            } else if (filteredItems.length > 0) {
-                handleSelect(filteredItems[0]);
+                handleSelect(keyboardItems[highlightedIndex]);
+            } else if (keyboardItems.length > 0) {
+                handleSelect(keyboardItems[0]);
             }
         }
     };
@@ -222,7 +228,7 @@ export function CatalogItemSelect({
                 type="hidden"
                 name={name}
                 value={value}
-                required={required}
+                disabled={disabled}
             />
 
             <Popover open={isOpen} onOpenChange={handleOpenChange}>
@@ -231,7 +237,7 @@ export function CatalogItemSelect({
                         type="button"
                         disabled={disabled}
                         className={cn(
-                            'group flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-background px-3 text-left text-xs shadow-2xs transition-colors outline-none',
+                            'group flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-background pl-3 pr-12 text-left text-xs shadow-2xs transition-colors outline-none',
                             'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30',
                             isOpen && 'border-primary ring-2 ring-primary/20',
                             error
@@ -240,6 +246,7 @@ export function CatalogItemSelect({
                             disabled &&
                                 'cursor-not-allowed bg-muted/40 opacity-50',
                         )}
+                        aria-required={required}
                         aria-haspopup="listbox"
                         aria-expanded={isOpen}
                     >
@@ -271,28 +278,6 @@ export function CatalogItemSelect({
                         )}
 
                         <div className="flex shrink-0 items-center gap-1">
-                            {selectedItem && !disabled && (
-                                <span
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={handleClear}
-                                    onKeyDown={(e) => {
-                                        if (
-                                            e.key === 'Enter' ||
-                                            e.key === ' '
-                                        ) {
-                                            e.preventDefault();
-                                            handleClear(
-                                                e as unknown as React.MouseEvent,
-                                            );
-                                        }
-                                    }}
-                                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                                    title="Reset"
-                                >
-                                    <X className="size-3.5" />
-                                </span>
-                            )}
                             <ChevronDown
                                 className={cn(
                                     'size-3.5 text-muted-foreground transition-transform duration-150',
@@ -302,6 +287,7 @@ export function CatalogItemSelect({
                         </div>
                     </button>
                 </PopoverTrigger>
+                {selectedItem && !disabled && <button type="button" onClick={handleClear} aria-label="Reset pilihan barang" title="Reset" className="absolute top-1.5 right-7 z-10 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><X className="size-3.5" /></button>}
 
                 <PopoverContent
                     align="start"
@@ -318,6 +304,11 @@ export function CatalogItemSelect({
                             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                             <input
                                 ref={searchInputRef}
+                                role="combobox"
+                                aria-label="Cari barang katalog"
+                                aria-expanded={isOpen}
+                                aria-controls={optionsId}
+                                aria-activedescendant={highlightedIndex >= 0 ? `${optionsId}-${highlightedIndex}` : undefined}
                                 type="text"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
@@ -379,6 +370,9 @@ export function CatalogItemSelect({
                     {/* Options List */}
                     <div
                         ref={optionsListRef}
+                        id={optionsId}
+                        role="listbox"
+                        aria-label="Barang katalog"
                         className="max-h-60 overflow-y-auto p-1 text-xs"
                     >
                         {filteredItems.length === 0 ? (
@@ -397,7 +391,7 @@ export function CatalogItemSelect({
                                     <div className="space-y-0.5">
                                         {group.items.map((item) => {
                                             const flatIndex =
-                                                filteredItems.findIndex(
+                                                keyboardItems.findIndex(
                                                     (fi) => fi.id === item.id,
                                                 );
                                             const isSelected =
@@ -409,6 +403,9 @@ export function CatalogItemSelect({
                                             return (
                                                 <div
                                                     key={item.id}
+                                                    id={`${optionsId}-${flatIndex}`}
+                                                    role="option"
+                                                    aria-selected={isSelected}
                                                     data-option-index={
                                                         flatIndex
                                                     }

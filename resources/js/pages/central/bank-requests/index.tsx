@@ -1,4 +1,31 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
+import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/common/drawer';
+import { EmptyState } from '@/components/common/empty-state';
+import { PageHeader } from '@/components/common/page-header';
+import {
+    PaginationLinks,
+    type PaginationLink,
+} from '@/components/common/pagination-links';
+import { SampleImagePreview } from '@/components/common/sample-image-preview';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DatePicker } from '@/components/ui/date-picker';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatQuantity } from '@/lib/utils';
+import { Form, Head, Link, router, useForm } from '@inertiajs/react';
+import InputError from '@/components/input-error';
+import { toggleSelectedRows } from '@/lib/row-selection';
 import {
     ArrowUpRight,
     Boxes,
@@ -14,36 +41,7 @@ import {
     Search,
     ShoppingCart,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { EmptyState } from '@/components/common/empty-state';
-import { PageHeader } from '@/components/common/page-header';
-import {
-    PaginationLinks,
-    type PaginationLink,
-} from '@/components/common/pagination-links';
-import { SampleImagePreview } from '@/components/common/sample-image-preview';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { DatePicker } from '@/components/ui/date-picker';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { formatQuantity } from '@/lib/utils';
+import { useEffect, useMemo, useState } from 'react';
 
 type BankRequestItem = {
     id: number;
@@ -97,11 +95,15 @@ export default function BankRequestIndex({
     stats,
     filters,
 }: Props) {
-    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [selectedItems, setSelectedItems] = useState<BankRequestItem[]>([]);
+    const selectedIds = selectedItems.map((item) => item.id);
     const [createOrderOpen, setCreateOrderOpen] = useState(false);
-    const [expectedDate, setExpectedDate] = useState('');
-    const [notes, setNotes] = useState('');
-    const [submitting, setSubmitting] = useState(false);
+    const orderForm = useForm({ expected_date: '', notes: '', items: [] as { id: number }[] });
+    const expectedDate = orderForm.data.expected_date;
+    const notes = orderForm.data.notes;
+    const submitting = orderForm.processing;
+    const selectionScope = JSON.stringify(filters);
+    useEffect(() => { setSelectedItems([]); }, [selectionScope]);
 
     const hasActiveFilters = Boolean(
         filters.store_id ||
@@ -116,24 +118,13 @@ export default function BankRequestIndex({
         allOnPageIds.every((id) => selectedIds.includes(id));
 
     const toggleSelectAll = () => {
-        if (isAllSelected) {
-            setSelectedIds((prev) =>
-                prev.filter((id) => !allOnPageIds.includes(id)),
-            );
-        } else {
-            setSelectedIds((prev) => Array.from(new Set([...prev, ...allOnPageIds])));
-        }
+        setSelectedItems((previous) => toggleSelectedRows(previous, items.data));
     };
 
     const toggleSelectRow = (id: number) => {
-        setSelectedIds((prev) =>
-            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-        );
+        const item = items.data.find((row) => row.id === id);
+        if (item) setSelectedItems((previous) => toggleSelectedRows(previous, [item]));
     };
-
-    const selectedItems = items.data.filter((item) =>
-        selectedIds.includes(item.id),
-    );
 
     // Group selected items by store for preview in modal
     const selectedStores = Array.from(
@@ -165,19 +156,18 @@ export default function BankRequestIndex({
             }
         }
 
-        setSubmitting(true);
-        router.post(
+        orderForm.transform(() => ({
+            items: selectedIds.map((id) => ({ id })),
+            expected_date: normalizedExpectedDate,
+            notes: notes || null,
+        }));
+        orderForm.post(
             '/central/bank-requests/orders',
             {
-                items: selectedIds.map((id) => ({ id })),
-                expected_date: normalizedExpectedDate,
-                notes: notes || null,
-            },
-            {
-                onFinish: () => {
-                    setSubmitting(false);
+                onSuccess: () => {
                     setCreateOrderOpen(false);
-                    setSelectedIds([]);
+                    setSelectedItems([]);
+                    orderForm.reset();
                 },
             },
         );
@@ -322,7 +312,7 @@ export default function BankRequestIndex({
                         <Form
                             action="/central/bank-requests"
                             method="get"
-                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.5fr_1.2fr_135px_135px_auto]"
+                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.5fr_1.2fr_240px_auto]"
                         >
                             <div className="relative">
                                 <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
@@ -347,22 +337,7 @@ export default function BankRequestIndex({
                                     ))}
                                 </select>
                             </div>
-                            <div>
-                                <DatePicker
-                                    name="date_from"
-                                    defaultValue={filters.date_from}
-                                    placeholder="Dari DD/MM/YYYY"
-                                    title="Dari Tanggal Pengajuan (DD/MM/YYYY)"
-                                />
-                            </div>
-                            <div>
-                                <DatePicker
-                                    name="date_to"
-                                    defaultValue={filters.date_to}
-                                    placeholder="Sampai DD/MM/YYYY"
-                                    title="Sampai Tanggal Pengajuan (DD/MM/YYYY)"
-                                />
-                            </div>
+                            <DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} />
                             <div className="flex items-center gap-1.5">
                                 <Button
                                     type="submit"
@@ -404,52 +379,52 @@ export default function BankRequestIndex({
                             />
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
-                                    <thead>
-                                        <tr className="border-b border-border/60 bg-muted/30 font-semibold text-muted-foreground">
-                                            <th className="w-10 px-3 py-2.5 text-center">
+                                <Table className="w-full text-left text-xs">
+                                    <TableHeader>
+                                        <TableRow className="border-b border-border/60 bg-muted/30 font-semibold text-muted-foreground">
+                                            <TableHead className="w-10 px-3 py-2.5 text-center">
                                                 <Checkbox
                                                     checked={isAllSelected}
                                                     disabled={!canCreateOrder}
                                                     onCheckedChange={toggleSelectAll}
                                                     aria-label="Pilih semua item"
                                                 />
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Item Permintaan Khusus
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Toko Cabang
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 PR Asal
-                                            </th>
-                                            <th className="px-3 py-2.5 text-right">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-right">
                                                 Qty Dianggarkan
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Target Dibutuhkan
-                                            </th>
-                                            <th className="px-3 py-2.5 text-right">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-right">
                                                 Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/40">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/40">
                                         {items.data.map((item) => {
                                             const isSelected = selectedIds.includes(
                                                 item.id,
                                             );
                                             return (
-                                                <tr
+                                                <DataTableRow
                                                     key={item.id}
                                                     className={`transition-colors hover:bg-muted/30 ${
                                                         isSelected
                                                             ? 'bg-amber-500/5'
                                                             : ''
                                                     }`}
-                                                >
-                                                    <td className="px-3 py-3 text-center">
+                                                 onOpen={() => router.get(`/central/requests/${item.purchase_request.id}`)}>
+                                                    <TableCell className="px-3 py-3 text-center">
                                                         <Checkbox
                                                             checked={isSelected}
                                                             disabled={!canCreateOrder}
@@ -460,8 +435,8 @@ export default function BankRequestIndex({
                                                             }
                                                             aria-label={`Pilih ${item.name}`}
                                                         />
-                                                    </td>
-                                                    <td className="px-3 py-3">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3">
                                                         <div className="flex items-start gap-3">
                                                             {item.sample_image_url && (
                                                                 <SampleImagePreview
@@ -496,8 +471,8 @@ export default function BankRequestIndex({
                                                                 )}
                                                             </div>
                                                         </div>
-                                                    </td>
-                                                    <td className="px-3 py-3">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3">
                                                         <Badge
                                                             variant="secondary"
                                                             className="text-[10px] font-medium"
@@ -517,8 +492,8 @@ export default function BankRequestIndex({
                                                                     .name
                                                             }
                                                         </p>
-                                                    </td>
-                                                    <td className="px-3 py-3">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3">
                                                         <Link
                                                             href={`/central/requests/${item.purchase_request.id}`}
                                                             className="font-mono text-xs font-semibold text-primary hover:underline flex items-center gap-1"
@@ -542,8 +517,8 @@ export default function BankRequestIndex({
                                                                 },
                                                             )}
                                                         </time>
-                                                    </td>
-                                                    <td className="px-3 py-3 text-right">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 text-right">
                                                         <span className="font-mono font-bold text-foreground">
                                                             {formatQuantity(
                                                                 item.bank_quantity ??
@@ -554,8 +529,8 @@ export default function BankRequestIndex({
                                                         <span className="text-muted-foreground">
                                                             {item.unit.symbol}
                                                         </span>
-                                                    </td>
-                                                    <td className="px-3 py-3 text-muted-foreground">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 text-muted-foreground">
                                                         {item.required_date ? (
                                                             <div className="flex items-center gap-1 text-[11px]">
                                                                 <Calendar className="size-3 text-muted-foreground shrink-0" />
@@ -573,15 +548,13 @@ export default function BankRequestIndex({
                                                         ) : (
                                                             '—'
                                                         )}
-                                                    </td>
-                                                    <td className="px-3 py-3 text-right">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 text-right">
                                                         <Button
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={() => {
-                                                                setSelectedIds([
-                                                                    item.id,
-                                                                ]);
+                                                                setSelectedItems([item]);
                                                                 setCreateOrderOpen(
                                                                     true,
                                                                 );
@@ -591,36 +564,35 @@ export default function BankRequestIndex({
                                                             <ShoppingCart className="size-3" />
                                                             Proses PO
                                                         </Button>
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </DataTableRow>
                                             );
                                         })}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
-                        <PaginationLinks links={items.links} />
+                        <PaginationLinks pagination={items} />
                     </CardContent>
                 </Card>
 
                 {/* Dialog Confirm Create Order */}
-                <Dialog
+                <Drawer
                     open={createOrderOpen}
                     onOpenChange={setCreateOrderOpen}
                 >
-                    <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
+                    <DrawerContent className="sm:max-w-3xl">
+                        <DrawerHeader>
+                            <DrawerTitle className="flex items-center gap-2">
                                 <ShoppingCart className="size-5 text-primary" />
                                 Buat Purchase Order dari Bank Permintaan
-                            </DialogTitle>
-                            <DialogDescription>
-                                Item terpilih akan diproses ke draft order pengadaan dan dikeluarkan dari antrean Bank Permintaan.
-                            </DialogDescription>
-                        </DialogHeader>
+                            </DrawerTitle>
 
-                        <form onSubmit={handleCreateOrder} className="space-y-4">
-                            <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1.5 text-xs">
+                        </DrawerHeader>
+                        <form onSubmit={handleCreateOrder} className="flex min-h-0 flex-1 flex-col">
+                            <DrawerBody>
+                                {Object.entries(orderForm.errors).map(([key, message]) => <InputError key={key} message={message} />)}
+                                <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1.5 text-xs">
                                 <div className="flex justify-between">
                                     <span className="text-muted-foreground">Jumlah Item Terpilih:</span>
                                     <strong className="font-mono text-foreground">{selectedIds.length} item</strong>
@@ -631,19 +603,20 @@ export default function BankRequestIndex({
                                 </div>
                             </div>
 
-                            <div className="space-y-1.5">
+                                <div className="space-y-1.5">
                                 <Label htmlFor="expected_date" className="text-xs">
                                     Target Tanggal Tiba (Opsional)
                                 </Label>
                                 <DatePicker
                                     value={expectedDate}
-                                    onChange={setExpectedDate}
+                                    id="expected_date"
+                                    onChange={(value) => orderForm.setData('expected_date', value)}
                                     placeholder="DD/MM/YYYY"
                                     title="Target Tanggal Tiba (DD/MM/YYYY)"
                                 />
                             </div>
 
-                            <div className="space-y-1.5">
+                                <div className="space-y-1.5">
                                 <Label htmlFor="notes" className="text-xs">
                                     Catatan Pengadaan (Opsional)
                                 </Label>
@@ -651,21 +624,19 @@ export default function BankRequestIndex({
                                     id="notes"
                                     placeholder="Contoh: Pengadaan khusus display tambahan..."
                                     value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
+                                    onChange={(e) => orderForm.setData('notes', e.target.value)}
                                     className="h-8.5 text-xs"
                                 />
                             </div>
-
-                            <DialogFooter className="gap-2 sm:gap-0">
+                            </DrawerBody>
+                            <DrawerFooter>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setCreateOrderOpen(false)}
                                     disabled={submitting}
-                                >
-                                    Batal
-                                </Button>
+                                >Tutup</Button>
                                 <Button
                                     type="submit"
                                     size="sm"
@@ -675,10 +646,10 @@ export default function BankRequestIndex({
                                     <CheckCircle2 className="size-4" />
                                     {submitting ? 'Memproses...' : 'Terbitkan Draft PO'}
                                 </Button>
-                            </DialogFooter>
+                            </DrawerFooter>
                         </form>
-                    </DialogContent>
-                </Dialog>
+                    </DrawerContent>
+                </Drawer>
             </main>
         </>
     );

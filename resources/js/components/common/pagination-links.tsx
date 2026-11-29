@@ -6,6 +6,7 @@ export type PaginationLink = {
     url: string | null;
     label: string;
     active: boolean;
+    page?: number;
 };
 
 export type PaginationMeta = {
@@ -28,7 +29,18 @@ export type PaginationLinksProps = {
     onPerPageChange?: (perPage: number) => void;
     perPageOptions?: number[];
     className?: string;
+    onPageChange?: (page: number) => void;
+    pageName?: string;
 };
+
+export function paginationSizeUrl(url: string, perPage: number, pageName = 'page') {
+    const current = new URL(url, 'https://pagination.local');
+    current.searchParams.set('per_page', String(perPage));
+    current.searchParams.set('page', '1');
+    current.searchParams.set(pageName, '1');
+    if (current.searchParams.has('movement_page')) current.searchParams.set('movement_page', '1');
+    return current.pathname + current.search;
+}
 
 export function PaginationLinks({
     links: directLinks,
@@ -40,6 +52,8 @@ export function PaginationLinks({
     onPerPageChange,
     perPageOptions = [15, 25, 50, 100],
     className = '',
+    onPageChange,
+    pageName = 'page',
 }: PaginationLinksProps) {
     const links = directLinks || pagination?.links || [];
     const total = directTotal ?? pagination?.total;
@@ -55,10 +69,7 @@ export function PaginationLinks({
         }
 
         // Standard inertia reload preserving query params
-        const currentUrl = new URL(window.location.href);
-        currentUrl.searchParams.set('per_page', String(nextPerPage));
-        currentUrl.searchParams.set('page', '1');
-        router.visit(currentUrl.pathname + currentUrl.search, {
+        router.visit(paginationSizeUrl(window.location.href, nextPerPage, pageName), {
             preserveState: true,
             preserveScroll: true,
         });
@@ -85,7 +96,7 @@ export function PaginationLinks({
                         aria-label="Jumlah baris per halaman"
                         className="form-select-custom h-7 rounded-md border border-input bg-card px-2 py-0.5 text-xs font-semibold text-foreground shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                     >
-                        {perPageOptions.map((opt) => (
+                        {[...new Set([...perPageOptions, currentPerPage])].sort((a, b) => a - b).map((opt) => (
                             <option key={opt} value={opt}>
                                 {opt}
                             </option>
@@ -176,6 +187,11 @@ export function PaginationLinks({
                                     {labelContent}
                                 </Button>
                             );
+                        }
+
+                        if (onPageChange && link.page !== undefined) {
+                            const page = link.page;
+                            return <Button key={link.label + idx} type="button" variant={link.active ? 'default' : 'outline'} size="sm" className="h-7 px-2.5 text-xs" aria-current={link.active ? 'page' : undefined} onClick={() => onPageChange(page)}>{labelContent}</Button>;
                         }
 
                         return (

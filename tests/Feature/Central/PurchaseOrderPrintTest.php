@@ -69,7 +69,7 @@ class PurchaseOrderPrintTest extends TestCase
         $response = $this->actingAs($admin)->get(route('central.orders.print', $order));
 
         $response->assertOk();
-        $response->assertViewIs('orders.print');
+        $response->assertViewIs('pdf.order');
         $response->assertSee('PO-202610-0005');
         $response->assertSee('Tulola Store Senayan');
         $response->assertSee('SS-01');
@@ -80,7 +80,7 @@ class PurchaseOrderPrintTest extends TestCase
         $response->assertSee('Harap kirim dengan kemasan khusus dan segel aman.');
         $response->assertSee('Dibuat Oleh');
         $response->assertSee('Diterima Oleh');
-        $response->assertSee('Format Cetak A4 (Maks. 2 Lembar)');
+        $response->assertDontSee('Maks. 2 Lembar');
     }
 
     public function test_central_user_can_download_order_pdf(): void
@@ -117,6 +117,7 @@ class PurchaseOrderPrintTest extends TestCase
         $response->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringContainsString('filename="Order-PO-202610-0005.pdf"', (string) $response->headers->get('Content-Disposition'));
         $this->assertNotEmpty($response->getContent());
+        $this->assertSame(1, preg_match_all('/\/Type\s*\/Page\b/', $response->getContent()));
     }
 
     public function test_unauthorized_user_cannot_view_order_print_or_pdf(): void

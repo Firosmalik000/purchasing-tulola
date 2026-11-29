@@ -1,3 +1,6 @@
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
 import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     ArrowUpRight,
@@ -20,7 +23,6 @@ import {
 import { SampleImagePreview } from '@/components/common/sample-image-preview';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DateInput } from '@/components/ui/date-input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatQuantity } from '@/lib/utils';
@@ -179,7 +181,7 @@ export default function StoreBankRequestIndex({
                         <Form
                             action="/store/bank-requests"
                             method="get"
-                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.5fr_1.2fr_135px_135px_140px_auto]"
+                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.5fr_1.2fr_140px_240px_auto]"
                         >
                             <div className="relative">
                                 <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
@@ -223,23 +225,7 @@ export default function StoreBankRequestIndex({
                                 </select>
                             </div>
 
-                            <div>
-                                <DateInput
-                                    name="date_from"
-                                    defaultValue={filters.date_from}
-                                    className="h-8.5 text-xs font-mono"
-                                    title="Dari Tanggal Pengajuan"
-                                />
-                            </div>
-
-                            <div>
-                                <DateInput
-                                    name="date_to"
-                                    defaultValue={filters.date_to}
-                                    className="h-8.5 text-xs font-mono"
-                                    title="Sampai Tanggal Pengajuan"
-                                />
-                            </div>
+                            <DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} />
 
                             <div className="flex items-center gap-1.5">
                                 <Button
@@ -282,27 +268,27 @@ export default function StoreBankRequestIndex({
                             />
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
-                                    <thead>
-                                        <tr className="border-b border-border/60 bg-muted/30 font-semibold text-muted-foreground">
-                                            <th className="px-3 py-2.5">
+                                <Table className="w-full text-left text-xs">
+                                    <TableHeader>
+                                        <TableRow className="border-b border-border/60 bg-muted/30 font-semibold text-muted-foreground">
+                                            <TableHead className="px-3 py-2.5">
                                                 Item Permintaan Khusus
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 PR Asal
-                                            </th>
-                                            <th className="px-3 py-2.5 text-right">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-right">
                                                 Qty di Bank
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Target Dibutuhkan
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Status Pengadaan
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/40">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/40">
                                         {items.data.map((item) => {
                                             const qty =
                                                 item.bank_quantity ??
@@ -317,11 +303,11 @@ export default function StoreBankRequestIndex({
                                                     ?.purchase_order;
 
                                             return (
-                                                <tr
+                                                <DataTableRow
                                                     key={item.id}
                                                     className="transition-colors hover:bg-muted/30"
-                                                >
-                                                    <td className="px-3 py-3">
+                                                 onOpen={() => router.get(`/store/requests/${item.purchase_request.id}`)}>
+                                                    <TableCell className="px-3 py-3">
                                                         <div className="flex items-start gap-3">
                                                             {item.sample_image_url && (
                                                                 <SampleImagePreview
@@ -356,8 +342,8 @@ export default function StoreBankRequestIndex({
                                                                 )}
                                                             </div>
                                                         </div>
-                                                    </td>
-                                                    <td className="px-3 py-3">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3">
                                                         <Link
                                                             href={`/store/requests/${item.purchase_request.id}`}
                                                             className="font-mono text-xs font-semibold text-primary hover:underline flex items-center gap-1"
@@ -381,8 +367,8 @@ export default function StoreBankRequestIndex({
                                                                 },
                                                             )}
                                                         </time>
-                                                    </td>
-                                                    <td className="px-3 py-3 text-right">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 text-right">
                                                         <span className="font-mono font-bold text-foreground">
                                                             {formatQuantity(qty)}
                                                         </span>{' '}
@@ -395,8 +381,8 @@ export default function StoreBankRequestIndex({
                                                                 item.requested_quantity,
                                                             )}
                                                         </p>
-                                                    </td>
-                                                    <td className="px-3 py-3 text-muted-foreground">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 text-muted-foreground">
                                                         {item.required_date ? (
                                                             <div className="flex items-center gap-1 text-[11px]">
                                                                 <Calendar className="size-3 text-muted-foreground shrink-0" />
@@ -414,8 +400,8 @@ export default function StoreBankRequestIndex({
                                                         ) : (
                                                             '—'
                                                         )}
-                                                    </td>
-                                                    <td className="px-3 py-3">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3">
                                                         {item.bank_ordered_at ? (
                                                             <div className="space-y-1">
                                                                 <Badge
@@ -453,15 +439,15 @@ export default function StoreBankRequestIndex({
                                                                 </p>
                                                             </div>
                                                         )}
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </DataTableRow>
                                             );
                                         })}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
-                        <PaginationLinks links={items.links} />
+                        <PaginationLinks pagination={items} />
                     </CardContent>
                 </Card>
             </main>

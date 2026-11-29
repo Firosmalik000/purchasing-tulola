@@ -1,4 +1,20 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { ConfirmationModal, ConfirmationContent, ConfirmationHeader, ConfirmationTitle, ConfirmationDescription, ConfirmationBody, ConfirmationFooter } from '@/components/common/confirmation-modal';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/common/drawer';
+import { DataTableRow } from '@/components/common/data-table-row';
+
+import { EmptyState } from '@/components/common/empty-state';
+import { PageHeader } from '@/components/common/page-header';
+import {
+    PaginationLinks,
+    type PaginationLink,
+} from '@/components/common/pagination-links';
+import { RecordCheckbox as Checkbox, RecordForm as Form, RecordInput as Input, RecordSelect, RecordView } from '@/components/common/record-fields';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Boxes,
     Layers,
@@ -10,25 +26,8 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { EmptyState } from '@/components/common/empty-state';
-import { PageHeader } from '@/components/common/page-header';
-import {
-    PaginationLinks,
-    type PaginationLink,
-} from '@/components/common/pagination-links';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+
+
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -37,7 +36,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+
 import { Label } from '@/components/ui/label';
 
 type Option = {
@@ -85,6 +84,10 @@ export default function ItemIndex({
     const activeCategories = categories.filter((item) => item.is_active);
     const activeUnits = units.filter((item) => item.is_active);
 
+    const [deleteError, setDeleteError] = useState('');
+    const [categorySaving, setCategorySaving] = useState(false);
+    const [unitSaving, setUnitSaving] = useState(false);
+    const [detailMode, setDetailMode] = useState(false);
     const [createItemOpen, setCreateItemOpen] = useState(false);
     const [createCategoryOpen, setCreateCategoryOpen] = useState(false);
     const [createUnitOpen, setCreateUnitOpen] = useState(false);
@@ -176,7 +179,7 @@ export default function ItemIndex({
                                     />
                                 </div>
 
-                                <select
+                                <RecordSelect
                                     name="category_id"
                                     defaultValue={filters.category_id ?? ''}
                                     className={selectClass}
@@ -184,13 +187,16 @@ export default function ItemIndex({
                                 >
                                     <option value="">Semua Kategori</option>
                                     {categories.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name}
-                                        </option>
+                                        <option
+                                                            key={c.id}
+                                                            value={c.id}
+                                                        >
+                                                            {c.name}
+                                                        </option>
                                     ))}
-                                </select>
+                                </RecordSelect>
 
-                                <select
+                                <RecordSelect
                                     name="unit_id"
                                     defaultValue={filters.unit_id ?? ''}
                                     className={selectClass}
@@ -198,13 +204,17 @@ export default function ItemIndex({
                                 >
                                     <option value="">Semua Satuan</option>
                                     {units.map((u) => (
-                                        <option key={u.id} value={u.id}>
-                                            {u.name} ({u.symbol})
-                                        </option>
+                                        <option
+                                                            key={u.id}
+                                                            value={u.id}
+                                                        >
+                                                            {u.name} ({u.symbol}
+                                                            )
+                                                        </option>
                                     ))}
-                                </select>
+                                </RecordSelect>
 
-                                <select
+                                <RecordSelect
                                     name="status"
                                     defaultValue={filters.status ?? ''}
                                     className={selectClass}
@@ -213,7 +223,7 @@ export default function ItemIndex({
                                     <option value="">Semua Status</option>
                                     <option value="active">Aktif</option>
                                     <option value="inactive">Nonaktif</option>
-                                </select>
+                                </RecordSelect>
 
                                 <Button
                                     size="sm"
@@ -270,69 +280,69 @@ export default function ItemIndex({
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-left text-xs">
-                                    <thead>
-                                        <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                            <th className="w-12 px-3 py-2.5 text-center">
+                                <Table className="w-full border-collapse text-left text-xs">
+                                    <TableHeader>
+                                        <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                            <TableHead className="w-12 px-3 py-2.5 text-center">
                                                 #
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Kode SKU
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Nama Item / Perhiasan
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Kategori
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Satuan
-                                            </th>
-                                            <th className="px-3 py-2.5 text-right">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-right">
                                                 Harga Pokok Acuan
-                                            </th>
-                                            <th className="px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-center">
                                                 Status
-                                            </th>
-                                            <th className="w-16 px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="w-16 px-3 py-2.5 text-center">
                                                 Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/40">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/40">
                                         {items.data.map((item, idx) => (
-                                            <tr
+                                            <DataTableRow
                                                 key={item.id}
                                                 className="transition-colors hover:bg-muted/30"
-                                            >
-                                                <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                             onOpen={() => { setDetailMode(true); setEditingItem(item); }}>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                     {(currentPage - 1) *
                                                         perPage +
                                                         idx +
                                                         1}
-                                                </td>
-                                                <td className="px-3 py-2.5 font-mono text-[11px] font-semibold text-primary">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 font-mono text-[11px] font-semibold text-primary">
                                                     {item.sku}
-                                                </td>
-                                                <td className="px-3 py-2.5 font-semibold text-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 font-semibold text-foreground">
                                                     {item.name}
-                                                </td>
-                                                <td className="px-3 py-2.5">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5">
                                                     <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
                                                         {item.category.name}
                                                     </span>
-                                                </td>
-                                                <td className="px-3 py-2.5 font-mono text-muted-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 font-mono text-muted-foreground">
                                                     {item.unit.symbol ??
                                                         item.unit.name}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-right font-mono text-[11px] text-foreground tabular-nums">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-right font-mono text-[11px] text-foreground tabular-nums">
                                                     Rp{' '}
                                                     {Number(
                                                         item.cost_price || 0,
                                                     ).toLocaleString('id-ID')}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <Badge
                                                         variant={
                                                             item.is_active
@@ -345,8 +355,8 @@ export default function ItemIndex({
                                                             ? 'Aktif'
                                                             : 'Nonaktif'}
                                                     </Badge>
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger
                                                             asChild
@@ -369,12 +379,9 @@ export default function ItemIndex({
                                                             <DropdownMenuLabel className="text-[10px] text-muted-foreground">
                                                                 Pilihan
                                                             </DropdownMenuLabel>
+                                                            <DropdownMenuItem onClick={() => { setDetailMode(true); setEditingItem(item); }}>Detail Barang</DropdownMenuItem>
                                                             <DropdownMenuItem
-                                                                onClick={() =>
-                                                                    setEditingItem(
-                                                                        item,
-                                                                    )
-                                                                }
+                                                                onClick={() => { setDetailMode(false); setEditingItem(item); }}
                                                                 className="cursor-pointer"
                                                             >
                                                                 <Pencil className="mr-2 size-3.5" />
@@ -394,11 +401,11 @@ export default function ItemIndex({
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </DataTableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
                         <div className="border-t border-border/40 p-3">
@@ -407,24 +414,25 @@ export default function ItemIndex({
                     </CardContent>
                 </Card>
 
-                {/* Dialog: Create Item */}
-                <Dialog open={createItemOpen} onOpenChange={setCreateItemOpen}>
-                    <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                            <DialogTitle className="text-base font-semibold">
+                {/* Drawer: Create Item */}
+                <Drawer open={createItemOpen} onOpenChange={setCreateItemOpen}>
+                    <DrawerContent className="sm:max-w-2xl">
+                        <DrawerHeader>
+                            <DrawerTitle className="text-base font-semibold">
                                 Tambah Item Katalog Baru
-                            </DialogTitle>
-                        </DialogHeader>
+                            </DrawerTitle>
+                        </DrawerHeader>
                         <Form
                             action="/central/items"
                             method="post"
-                            className="space-y-3 pt-2"
+                            className="flex min-h-0 flex-1 flex-col"
                             onSuccess={() => setCreateItemOpen(false)}
                             resetOnSuccess
                         >
                             {({ errors, processing }) => (
                                 <>
-                                    <div className="space-y-1">
+                                    <DrawerBody>
+                                        <div className="space-y-1">
                                         <Label className="text-xs font-medium">
                                             Kode SKU *
                                         </Label>
@@ -437,7 +445,7 @@ export default function ItemIndex({
                                         <InputError message={errors.sku} />
                                     </div>
 
-                                    <div className="space-y-1">
+                                        <div className="space-y-1">
                                         <Label className="text-xs font-medium">
                                             Nama Item / Material *
                                         </Label>
@@ -450,63 +458,64 @@ export default function ItemIndex({
                                         <InputError message={errors.name} />
                                     </div>
 
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div className="space-y-1">
-                                            <Label className="text-xs font-medium">
-                                                Kategori *
-                                            </Label>
-                                            <select
-                                                name="item_category_id"
-                                                className="form-select-custom h-8.5 w-full text-xs"
-                                                required
-                                            >
-                                                <option value="">
+                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <div className="space-y-1">
+                                                <Label className="text-xs font-medium">
+                                                    Kategori *
+                                                </Label>
+                                                <RecordSelect
+                                                    name="item_category_id"
+                                                    className="form-select-custom h-8.5 w-full text-xs"
+                                                    required
+                                                >
+                                                    <option value="">
                                                     Pilih Kategori
                                                 </option>
-                                                {activeCategories.map((c) => (
-                                                    <option
-                                                        key={c.id}
-                                                        value={c.id}
-                                                    >
-                                                        {c.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <InputError
-                                                message={
-                                                    errors.item_category_id
-                                                }
-                                            />
+                                                    {activeCategories.map((c) => (
+                                                        <option
+                                                            key={c.id}
+                                                            value={c.id}
+                                                        >
+                                                            {c.name}
+                                                        </option>
+                                                    ))}
+                                                </RecordSelect>
+                                                <InputError
+                                                    message={
+                                                        errors.item_category_id
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <Label className="text-xs font-medium">
+                                                Satuan Standar *
+                                            </Label>
+                                                <RecordSelect
+                                                    name="unit_id"
+                                                    className="form-select-custom h-8.5 w-full text-xs"
+                                                    required
+                                                >
+                                                    <option value="">
+                                                    Pilih Satuan
+                                                </option>
+                                                    {activeUnits.map((u) => (
+                                                        <option
+                                                            key={u.id}
+                                                            value={u.id}
+                                                        >
+                                                            {u.name} ({u.symbol}
+                                                            )
+                                                        </option>
+                                                    ))}
+                                                </RecordSelect>
+                                                <InputError
+                                                    message={errors.unit_id}
+                                                />
+                                            </div>
                                         </div>
 
                                         <div className="space-y-1">
-                                            <Label className="text-xs font-medium">
-                                                Satuan Standar *
-                                            </Label>
-                                            <select
-                                                name="unit_id"
-                                                className="form-select-custom h-8.5 w-full text-xs"
-                                                required
-                                            >
-                                                <option value="">
-                                                    Pilih Satuan
-                                                </option>
-                                                {activeUnits.map((u) => (
-                                                    <option
-                                                        key={u.id}
-                                                        value={u.id}
-                                                    >
-                                                        {u.name} ({u.symbol})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <InputError
-                                                message={errors.unit_id}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1">
                                         <Label className="text-xs font-medium">
                                             Harga Pokok Acuan (Rp)
                                         </Label>
@@ -523,25 +532,23 @@ export default function ItemIndex({
                                         />
                                     </div>
 
-                                    <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5 text-xs text-muted-foreground flex items-center justify-between">
-                                        <span>💡 <strong>Standar Stok & Batas Kritis</strong> diatur satu pintu melalui menu <strong>Inventaris</strong>.</span>
-                                    </div>
 
-                                    <label className="flex items-center gap-2 pt-1 text-xs">
-                                        <input
-                                            type="hidden"
-                                            name="is_active"
-                                            value="0"
-                                        />
-                                        <Checkbox
-                                            name="is_active"
-                                            value="1"
-                                            defaultChecked
-                                        />
-                                        <span>Item Langsung Aktif</span>
-                                    </label>
 
-                                    <div className="flex justify-end gap-2 pt-2">
+                                        <label className="flex items-center gap-2 pt-1 text-xs">
+                                            <Input
+                                                type="hidden"
+                                                name="is_active"
+                                                value="0"
+                                            />
+                                            <Checkbox
+                                                name="is_active"
+                                                value="1"
+                                                defaultChecked
+                                            />
+                                            <span>Item Langsung Aktif</span>
+                                        </label>
+                                    </DrawerBody>
+                                    <DrawerFooter>
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -550,9 +557,7 @@ export default function ItemIndex({
                                             onClick={() =>
                                                 setCreateItemOpen(false)
                                             }
-                                        >
-                                            Batal
-                                        </Button>
+                                        >Tutup</Button>
                                         <Button
                                             type="submit"
                                             size="sm"
@@ -561,34 +566,36 @@ export default function ItemIndex({
                                         >
                                             Simpan Item
                                         </Button>
-                                    </div>
+                                    </DrawerFooter>
                                 </>
                             )}
                         </Form>
-                    </DialogContent>
-                </Dialog>
+                    </DrawerContent>
+                </Drawer>
 
-                {/* Dialog: Edit Item */}
+                {/* Drawer: Edit Item */}
                 {editingItem && (
-                    <Dialog
-                        open={!!editingItem}
-                        onOpenChange={(open) => !open && setEditingItem(null)}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle className="text-base font-semibold">
-                                    Edit Item: {editingItem.sku}
-                                </DialogTitle>
-                            </DialogHeader>
-                            <Form
-                                action={`/central/items/${editingItem.id}`}
-                                method="put"
-                                className="space-y-3 pt-2"
-                                onSuccess={() => setEditingItem(null)}
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="space-y-1">
+                    <RecordView readOnly={detailMode}>
+                        <Drawer
+                            open={!!editingItem}
+                            onOpenChange={(open) => !open && setEditingItem(null)}
+                        >
+                            <DrawerContent className="sm:max-w-2xl">
+                                <DrawerHeader>
+                                    <DrawerTitle className="text-base font-semibold">
+                                        {detailMode ? 'Detail' : 'Edit'} Item: {editingItem.sku}
+                                    </DrawerTitle>
+                                </DrawerHeader>
+                                <Form
+                                    action={`/central/items/${editingItem.id}`}
+                                    method="put"
+                                    className="flex min-h-0 flex-1 flex-col"
+                                    onSuccess={() => setEditingItem(null)}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <DrawerBody>
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Kode SKU *
                                             </Label>
@@ -601,7 +608,7 @@ export default function ItemIndex({
                                             <InputError message={errors.sku} />
                                         </div>
 
-                                        <div className="space-y-1">
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Nama Item *
                                             </Label>
@@ -614,62 +621,62 @@ export default function ItemIndex({
                                             <InputError message={errors.name} />
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            <div className="space-y-1">
-                                                <Label className="text-xs font-medium">
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <div className="space-y-1">
+                                                        <Label className="text-xs font-medium">
                                                     Kategori *
                                                 </Label>
-                                                <select
-                                                    name="item_category_id"
-                                                    defaultValue={
-                                                        editingItem.category.id
-                                                    }
-                                                    className="form-select-custom h-8.5 w-full text-xs"
-                                                >
-                                                    {categories.map((c) => (
-                                                        <option
+                                                        <RecordSelect
+                                                            name="item_category_id"
+                                                            defaultValue={
+                                                                editingItem.category.id
+                                                            }
+                                                            className="form-select-custom h-8.5 w-full text-xs"
+                                                        >
+                                                            {categories.map((c) => (
+                                                                <option
                                                             key={c.id}
                                                             value={c.id}
                                                         >
                                                             {c.name}
                                                         </option>
-                                                    ))}
-                                                </select>
-                                                <InputError
+                                                            ))}
+                                                        </RecordSelect>
+                                                        <InputError
                                                     message={
                                                         errors.item_category_id
                                                     }
                                                 />
-                                            </div>
+                                                    </div>
 
-                                            <div className="space-y-1">
-                                                <Label className="text-xs font-medium">
+                                                    <div className="space-y-1">
+                                                        <Label className="text-xs font-medium">
                                                     Satuan *
                                                 </Label>
-                                                <select
-                                                    name="unit_id"
-                                                    defaultValue={
-                                                        editingItem.unit.id
-                                                    }
-                                                    className="form-select-custom h-8.5 w-full text-xs"
-                                                >
-                                                    {units.map((u) => (
-                                                        <option
+                                                        <RecordSelect
+                                                            name="unit_id"
+                                                            defaultValue={
+                                                                editingItem.unit.id
+                                                            }
+                                                            className="form-select-custom h-8.5 w-full text-xs"
+                                                        >
+                                                            {units.map((u) => (
+                                                                <option
                                                             key={u.id}
                                                             value={u.id}
                                                         >
                                                             {u.name} ({u.symbol}
                                                             )
                                                         </option>
-                                                    ))}
-                                                </select>
-                                                <InputError
+                                                            ))}
+                                                        </RecordSelect>
+                                                        <InputError
                                                     message={errors.unit_id}
                                                 />
-                                            </div>
-                                        </div>
+                                                    </div>
+                                                </div>
 
-                                    <div className="space-y-1">
+                                                <div className="space-y-1">
                                         <Label className="text-xs font-medium">
                                             Harga Pokok Acuan (Rp)
                                         </Label>
@@ -693,7 +700,7 @@ export default function ItemIndex({
                                         />
                                     </div>
 
-                                    <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5 text-xs text-muted-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5 text-xs text-muted-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div>
                                             <span className="font-medium text-foreground">Standar Stok Pusat:</span>{' '}
                                             Minimal Kritis: <strong className="font-mono text-rose-600 dark:text-rose-400">{Number(editingItem.min_stock || 0).toLocaleString('id-ID')}</strong> |{' '}
@@ -704,24 +711,24 @@ export default function ItemIndex({
                                         </Link>
                                     </div>
 
-                                        <label className="flex items-center gap-2 pt-1 text-xs">
-                                            <input
-                                                type="hidden"
-                                                name="is_active"
-                                                value="0"
-                                            />
-                                            <Checkbox
+                                                <label className="flex items-center gap-2 pt-1 text-xs">
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_active"
+                                                        value="0"
+                                                    />
+                                                    <Checkbox
                                                 name="is_active"
                                                 value="1"
                                                 defaultChecked={
                                                     editingItem.is_active
                                                 }
                                             />
-                                            <span>Item Aktif Digunakan</span>
-                                        </label>
-
-                                        <div className="flex justify-end gap-2 pt-2">
-                                            <Button
+                                                    <span>Item Aktif Digunakan</span>
+                                                </label>
+                                            </DrawerBody>{detailMode ? <DrawerFooter><Button type="button" variant="outline" onClick={() => setEditingItem(null)}>Tutup</Button><Button type="button" onClick={() => setDetailMode(false)}>Edit Barang</Button>
+                                            </DrawerFooter> : (<DrawerFooter>
+                                                <Button
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
@@ -729,10 +736,8 @@ export default function ItemIndex({
                                                 onClick={() =>
                                                     setEditingItem(null)
                                                 }
-                                            >
-                                                Batal
-                                            </Button>
-                                            <Button
+                                            >Tutup</Button>
+                                                <Button
                                                 type="submit"
                                                 size="sm"
                                                 className="h-8 text-xs font-medium"
@@ -740,34 +745,35 @@ export default function ItemIndex({
                                             >
                                                 Simpan Perubahan
                                             </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
+                                            </DrawerFooter>)}
+                                        </>
+                                    )}
+                                </Form>
+                            </DrawerContent>
+                        </Drawer>
+                    </RecordView>
                 )}
 
-                {/* Dialog: Delete Item Confirmation */}
+                {/* Drawer: Delete Item Confirmation */}
                 {deletingItem && (
-                    <Dialog
-                        open={!!deletingItem}
+                    <ConfirmationModal
+                        busy={isDeleting} open={!!deletingItem}
                         onOpenChange={(open) => {
                             if (!open && !isDeleting) {
                                 setDeletingItem(null);
                             }
                         }}
                     >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle className="flex items-center gap-2 text-base font-semibold text-destructive">
+                        <ConfirmationContent>
+                            <ConfirmationHeader>
+                                <ConfirmationTitle className="flex items-center gap-2 text-base font-semibold text-destructive">
                                     <Trash2 className="size-4" />
                                     Hapus Item Katalog
-                                </DialogTitle>
-                                <DialogDescription className="text-xs text-muted-foreground">
+                                </ConfirmationTitle>
+                                <ConfirmationDescription className="text-xs text-muted-foreground">
                                     Apakah Anda yakin ingin menghapus item ini dari katalog? Tindakan ini tidak dapat dibatalkan.
-                                </DialogDescription>
-                            </DialogHeader>
+                                </ConfirmationDescription>
+                            </ConfirmationHeader><ConfirmationBody><InputError message={deleteError} />
 
                             <div className="space-y-1.5 rounded-md border border-border/60 bg-muted/30 p-3 text-xs">
                                 <div className="flex justify-between">
@@ -794,7 +800,7 @@ export default function ItemIndex({
                                 * Item yang memiliki histori transaksi (permintaan, pemesanan, atau pergerakan stok) tidak dapat dihapus dan disarankan untuk dinonaktifkan.
                             </p>
 
-                            <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                            </ConfirmationBody><ConfirmationFooter className="gap-2 sm:gap-2 pt-2">
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -802,9 +808,7 @@ export default function ItemIndex({
                                     className="h-8 text-xs"
                                     disabled={isDeleting}
                                     onClick={() => setDeletingItem(null)}
-                                >
-                                    Batal
-                                </Button>
+                                >Tutup</Button>
                                 <Button
                                     type="button"
                                     variant="destructive"
@@ -812,11 +816,12 @@ export default function ItemIndex({
                                     className="h-8 text-xs font-medium"
                                     disabled={isDeleting}
                                     onClick={() => {
-                                        setIsDeleting(true);
+                                        setDeleteError(''); setIsDeleting(true);
                                         router.delete(
                                             `/central/items/${deletingItem.id}`,
                                             {
                                                 preserveScroll: true,
+                                                onError: (errors) => setDeleteError(Object.values(errors)[0] || 'Penghapusan gagal.'),
                                                 onSuccess: () => setDeletingItem(null),
                                                 onFinish: () => setIsDeleting(false),
                                             },
@@ -825,35 +830,13 @@ export default function ItemIndex({
                                 >
                                     {isDeleting ? 'Menghapus...' : 'Ya, Hapus Item'}
                                 </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                            </ConfirmationFooter>
+                        </ConfirmationContent>
+                    </ConfirmationModal>
                 )}
 
-                {/* Dialog: Category Manager */}
-                <Dialog
-                    open={createCategoryOpen}
-                    onOpenChange={(open) => {
-                        setCreateCategoryOpen(open);
-                        if (!open) {
-                            setEditingCategory(null);
-                            setDeletingCategory(null);
-                        }
-                    }}
-                >
-                    <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                            <DialogTitle className="text-base font-semibold">
-                                {deletingCategory
-                                    ? `Hapus Kategori: ${deletingCategory.name}`
-                                    : editingCategory
-                                    ? `Edit Kategori: ${editingCategory.name}`
-                                    : 'Kelola Kategori Item'}
-                            </DialogTitle>
-                        </DialogHeader>
-                        {deletingCategory ? (
-                            <div className="space-y-4 pt-2">
-                                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                {deletingCategory && <ConfirmationModal busy={isDeletingCategory} open onOpenChange={(open) => { if (!open) setDeletingCategory(null); }}><ConfirmationContent><ConfirmationHeader><ConfirmationTitle>Hapus Kategori</ConfirmationTitle></ConfirmationHeader><ConfirmationBody><InputError message={deleteError} /><div className="space-y-4 pt-2">
+                                    <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
                                     <p className="font-medium text-foreground">
                                         Hapus kategori {deletingCategory.name}?
                                     </p>
@@ -863,8 +846,8 @@ export default function ItemIndex({
                                         dapat dibatalkan.
                                     </p>
                                 </div>
-                                <DialogFooter className="gap-2 sm:gap-0">
-                                    <Button
+                                    <ConfirmationFooter>
+                                        <Button
                                         type="button"
                                         variant="outline"
                                         size="sm"
@@ -873,17 +856,15 @@ export default function ItemIndex({
                                         onClick={() =>
                                             setDeletingCategory(null)
                                         }
-                                    >
-                                        Batal
-                                    </Button>
-                                    <Button
+                                    >Tutup</Button>
+                                        <Button
                                         type="button"
                                         variant="destructive"
                                         size="sm"
                                         className="h-8 text-xs"
                                         disabled={isDeletingCategory}
                                         onClick={() => {
-                                            setIsDeletingCategory(true);
+                                            setDeleteError(''); setIsDeletingCategory(true);
                                             router.delete(
                                                 `/central/item-categories/${deletingCategory.id}`,
                                                 {
@@ -892,6 +873,7 @@ export default function ItemIndex({
                                                         setDeletingCategory(
                                                             null,
                                                         ),
+                                                    onError: (errors) => setDeleteError(Object.values(errors)[0] || 'Penghapusan gagal.'),
                                                     onFinish: () =>
                                                         setIsDeletingCategory(
                                                             false,
@@ -904,18 +886,38 @@ export default function ItemIndex({
                                             ? 'Menghapus...'
                                             : 'Ya, Hapus Kategori'}
                                     </Button>
-                                </DialogFooter>
-                            </div>
-                        ) : editingCategory ? (
-                            <Form
-                                action={`/central/item-categories/${editingCategory.id}`}
-                                method="put"
-                                className="space-y-3 pt-2"
-                                onSuccess={() => setEditingCategory(null)}
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    </ConfirmationFooter>
+                                </div></ConfirmationBody></ConfirmationContent></ConfirmationModal>}
+                {/* Drawer: Category Manager */}
+                <Drawer
+                    open={createCategoryOpen && !deletingCategory}
+                    onOpenChange={(open) => {
+                        setCreateCategoryOpen(open);
+                        if (!open) {
+                            setEditingCategory(null);
+                            setDeletingCategory(null);
+                        }
+                    }}
+                >
+                    <DrawerContent className="sm:max-w-2xl">
+                        <DrawerHeader>
+                            <DrawerTitle className="text-base font-semibold">
+                                {editingCategory
+                                        ? `Edit Kategori: ${editingCategory.name}`
+                                        : 'Kelola Kategori Item'}
+                            </DrawerTitle>
+                        </DrawerHeader>
+                        <DrawerBody>
+                            {editingCategory ? (
+                                <Form
+                                    action={`/central/item-categories/${editingCategory.id}`}
+                                    method="put"
+                                    className="space-y-3 pt-2"
+                                    onSuccess={() => setEditingCategory(null)}
+                                    id="category-form" onStart={() => setCategorySaving(true)} onFinish={() => setCategorySaving(false)}>
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                             <div className="space-y-1">
                                                 <Label className="text-xs font-medium">
                                                     Nama Kategori *
@@ -951,27 +953,27 @@ export default function ItemIndex({
                                             </div>
                                         </div>
 
-                                        <label className="flex items-center gap-2 rounded-md border border-border/50 bg-muted/20 px-3 py-2.5 text-xs">
-                                            <input
-                                                type="hidden"
-                                                name="is_active"
-                                                value="0"
-                                            />
-                                            <Checkbox
+                                            <label className="flex items-center gap-2 rounded-md border border-border/50 bg-muted/20 px-3 py-2.5 text-xs">
+                                                <Input
+                                                    type="hidden"
+                                                    name="is_active"
+                                                    value="0"
+                                                />
+                                                <Checkbox
                                                 name="is_active"
                                                 value="1"
                                                 defaultChecked={
                                                     editingCategory.is_active
                                                 }
                                             />
-                                            <span>Kategori aktif</span>
-                                        </label>
-                                        <InputError
+                                                <span>Kategori aktif</span>
+                                            </label>
+                                            <InputError
                                             message={errors.is_active}
                                         />
 
-                                        <div className="flex justify-end gap-2 pt-2">
-                                            <Button
+                                            <div className="flex justify-end gap-2 pt-2">
+                                                <Button
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
@@ -982,34 +984,25 @@ export default function ItemIndex({
                                             >
                                                 Batal
                                             </Button>
-                                            <Button
-                                                type="submit"
-                                                size="sm"
-                                                className="h-8 text-xs font-medium"
-                                                disabled={processing}
-                                            >
-                                                {processing
-                                                    ? 'Menyimpan...'
-                                                    : 'Simpan Perubahan'}
-                                            </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-                        ) : (
-                            <div className="space-y-4 pt-2">
-                                <Form
-                                    action="/central/item-categories"
-                                    method="post"
-                                    className="space-y-2.5 rounded-lg border border-border/50 bg-muted/20 p-3"
-                                    resetOnSuccess
-                                >
-                                    {({ errors, processing }) => (
-                                        <>
-                                            <p className="text-xs font-semibold">
+
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <div className="space-y-4 pt-2">
+                                    <Form
+                                        action="/central/item-categories"
+                                        method="post"
+                                        className="space-y-2.5 rounded-lg border border-border/50 bg-muted/20 p-3"
+                                        resetOnSuccess
+                                        id="category-form" onStart={() => setCategorySaving(true)} onFinish={() => setCategorySaving(false)}>
+                                        {({ errors, processing }) => (
+                                            <>
+                                                <p className="text-xs font-semibold">
                                                 Tambah Kategori Baru
                                             </p>
-                                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                                 <div>
                                                     <Input
                                                         name="name"
@@ -1033,39 +1026,31 @@ export default function ItemIndex({
                                                 </div>
                                             </div>
 
-                                            <label className="flex items-center gap-2 text-xs">
-                                                <input
-                                                    type="hidden"
-                                                    name="is_active"
-                                                    value="0"
-                                                />
-                                                <Checkbox
-                                                    name="is_active"
-                                                    value="1"
-                                                    defaultChecked
-                                                />
-                                                <span>
+                                                <label className="flex items-center gap-2 text-xs">
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_active"
+                                                        value="0"
+                                                    />
+                                                    <Checkbox
+                                                name="is_active"
+                                                value="1"
+                                                defaultChecked
+                                            />
+                                                    <span>
                                                     Kategori langsung aktif
                                                 </span>
-                                            </label>
-                                            <InputError
-                                                message={errors.is_active}
-                                            />
+                                                </label>
+                                                <InputError
+                                            message={errors.is_active}
+                                        />
 
-                                            <Button
-                                                size="sm"
-                                                className="h-7.5 w-full text-xs"
-                                                disabled={processing}
-                                            >
-                                                {processing
-                                                    ? 'Menyimpan...'
-                                                    : 'Simpan Kategori'}
-                                            </Button>
-                                        </>
-                                    )}
-                                </Form>
 
-                                <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                                            </>
+                                        )}
+                                    </Form>
+
+                                    <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                                     <Label className="text-xs font-semibold text-muted-foreground uppercase">
                                         Daftar Kategori Saat Ini:
                                     </Label>
@@ -1122,26 +1107,30 @@ export default function ItemIndex({
                                         </div>
                                     ))}
                                 </div>
-                            </div>
-                        )}
-                    </DialogContent>
-                </Dialog>
+                                </div>
+                            )}
+                        </DrawerBody>
+                        <DrawerFooter>
+                            <DrawerClose asChild><Button type="button" variant="outline">Tutup</Button>
+                            </DrawerClose>{!deletingCategory && <><Button type="button" variant="outline" onClick={() => setEditingCategory(null)} disabled={!editingCategory || categorySaving}>Tambah Baru</Button><Button type="submit" form="category-form" disabled={categorySaving}>{categorySaving ? "Menyimpan..." : editingCategory ? "Simpan Perubahan" : "Simpan Kategori"}</Button></>}</DrawerFooter>
+                    </DrawerContent>
+                </Drawer>
 
-                {/* Dialog: Unit Manager */}
-                <Dialog open={createUnitOpen} onOpenChange={setCreateUnitOpen}>
-                    <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                            <DialogTitle className="text-base font-semibold">
+                {/* Drawer: Unit Manager */}
+                <Drawer open={createUnitOpen} onOpenChange={setCreateUnitOpen}>
+                    <DrawerContent className="sm:max-w-2xl">
+                        <DrawerHeader>
+                            <DrawerTitle className="text-base font-semibold">
                                 Kelola Satuan Ukur
-                            </DialogTitle>
-                        </DialogHeader>
-                        <div className="space-y-4 pt-2">
+                            </DrawerTitle>
+                        </DrawerHeader>
+                        <DrawerBody><div className="space-y-4 pt-2">
                             <Form
                                 action="/central/units"
                                 method="post"
                                 className="space-y-2.5 rounded-lg border border-border/50 bg-muted/20 p-3"
                                 resetOnSuccess
-                            >
+                                id="unit-form" onStart={() => setUnitSaving(true)} onFinish={() => setUnitSaving(false)}>
                                 {({ errors, processing }) => (
                                     <>
                                         <p className="text-xs font-semibold">
@@ -1173,7 +1162,7 @@ export default function ItemIndex({
                                         </div>
 
                                         <label className="flex items-center gap-2 text-xs">
-                                            <input
+                                            <Input
                                                 type="hidden"
                                                 name="is_active"
                                                 value="0"
@@ -1189,13 +1178,7 @@ export default function ItemIndex({
                                             message={errors.is_active}
                                         />
 
-                                        <Button
-                                            size="sm"
-                                            className="h-7.5 w-full text-xs"
-                                            disabled={processing}
-                                        >
-                                            Simpan Satuan
-                                        </Button>
+
                                     </>
                                 )}
                             </Form>
@@ -1226,8 +1209,13 @@ export default function ItemIndex({
                                 ))}
                             </div>
                         </div>
-                    </DialogContent>
-                </Dialog>
+                        </DrawerBody>
+                        <DrawerFooter>
+                            <DrawerClose asChild><Button type="button" variant="outline">Tutup</Button>
+                            </DrawerClose><Button type="submit" form="unit-form" disabled={unitSaving}>{unitSaving ? "Menyimpan..." : "Simpan Satuan"}</Button>
+                        </DrawerFooter>
+                    </DrawerContent>
+                </Drawer>
             </main>
         </>
     );

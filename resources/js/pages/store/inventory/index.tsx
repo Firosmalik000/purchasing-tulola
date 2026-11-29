@@ -1,3 +1,5 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -131,45 +133,45 @@ export default function StoreInventory({
 
                     <CardContent className="p-0">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead className="border-b border-border/60 bg-muted/40 font-semibold tracking-wider text-muted-foreground uppercase">
-                                    <tr>
-                                        <th className="w-12 px-3 py-3 text-center">
+                            <Table className="w-full text-left text-xs">
+                                <TableHeader className="border-b border-border/60 bg-muted/40 font-semibold tracking-wider text-muted-foreground uppercase">
+                                    <TableRow>
+                                        <TableHead className="w-12 px-3 py-3 text-center">
                                             #
-                                        </th>
-                                        <th className="px-4 py-3">
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3">
                                             Barang & SKU
-                                        </th>
-                                        <th className="px-3 py-3 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-3 text-center">
                                             Satuan
-                                        </th>
-                                        <th className="px-4 py-3 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-right">
                                             Stok Fisik
-                                        </th>
-                                        <th className="px-4 py-3 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-right">
                                             Min. Kritis
-                                        </th>
-                                        <th className="px-4 py-3 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-right">
                                             Target Acuan
-                                        </th>
-                                        <th className="px-4 py-3 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-4 py-3 text-right">
                                             Saran Permintaan
-                                        </th>
-                                        <th className="px-3 py-3 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-3 text-center">
                                             Status
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/50">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-border/50">
                                     {items.data.length === 0 ? (
-                                        <tr>
-                                            <td
+                                        <TableRow>
+                                            <TableCell
                                                 colSpan={8}
                                                 className="p-8 text-center text-muted-foreground"
                                             >
                                                 Belum ada data barang tercatat.
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ) : (
                                         items.data.map((item, index) => {
                                             const stock = Number(
@@ -208,40 +210,40 @@ export default function StoreInventory({
                                                 1;
 
                                             return (
-                                                <tr
+                                                <DataTableRow
                                                     key={item.id}
                                                     className={`transition-colors ${isCritical ? 'bg-rose-500/5 hover:bg-rose-500/10' : 'hover:bg-muted/20'}`}
-                                                >
-                                                    <td className="px-3 py-3 text-center font-mono text-muted-foreground">
+                                                 onOpen={() => router.get(`/store/requests/create?store_id=${selectedStoreId}`)}>
+                                                    <TableCell className="px-3 py-3 text-center font-mono text-muted-foreground">
                                                         {rowNumber}
-                                                    </td>
-                                                    <td className="px-4 py-3">
+                                                    </TableCell>
+                                                    <TableCell className="px-4 py-3">
                                                         <p className="font-semibold text-foreground">
                                                             {item.name}
                                                         </p>
                                                         <p className="font-mono text-[11px] text-muted-foreground">
                                                             {item.sku}
                                                         </p>
-                                                    </td>
-                                                    <td className="px-3 py-3 text-center font-mono text-muted-foreground">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 text-center font-mono text-muted-foreground">
                                                         {item.unit.symbol}
-                                                    </td>
-                                                    <td
+                                                    </TableCell>
+                                                    <TableCell
                                                         className={`px-4 py-3 text-right font-mono font-bold tabular-nums ${isCritical ? 'font-extrabold text-rose-600 dark:text-rose-400' : 'text-foreground'}`}
                                                     >
                                                         {formatQuantity(stock)}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right font-mono font-medium text-rose-600 tabular-nums dark:text-rose-400">
+                                                    </TableCell>
+                                                    <TableCell className="px-4 py-3 text-right font-mono font-medium text-rose-600 tabular-nums dark:text-rose-400">
                                                         {formatQuantity(
                                                             minCritical,
                                                         )}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right font-mono text-foreground tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="px-4 py-3 text-right font-mono text-foreground tabular-nums">
                                                         {formatQuantity(
                                                             targetStock,
                                                         )}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right font-mono tabular-nums">
+                                                    </TableCell>
+                                                    <TableCell className="px-4 py-3 text-right font-mono tabular-nums">
                                                         {suggested > 0 ? (
                                                             <span className="font-bold text-amber-600 dark:text-amber-400">
                                                                 {formatQuantity(
@@ -253,8 +255,8 @@ export default function StoreInventory({
                                                                 -
                                                             </span>
                                                         )}
-                                                    </td>
-                                                    <td className="px-3 py-3 text-center">
+                                                    </TableCell>
+                                                    <TableCell className="px-3 py-3 text-center">
                                                         {isCritical ? (
                                                             <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
                                                                 <AlertCircle className="size-3" />
@@ -271,13 +273,13 @@ export default function StoreInventory({
                                                                 Aman
                                                             </span>
                                                         )}
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </DataTableRow>
                                             );
                                         })
                                     )}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
 
                         <div className="border-t border-border/50 p-3">

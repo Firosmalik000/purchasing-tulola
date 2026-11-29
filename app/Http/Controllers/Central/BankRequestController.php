@@ -39,7 +39,7 @@ class BankRequestController extends Controller
             'date_to' => $dateTo,
         ];
 
-        $baseQuery = $this->buildBaseQuery();
+        $baseQuery = $this->buildFilteredQuery($filters);
 
         // Summary metrics
         $totalItemsCount = (clone $baseQuery)->count('purchase_request_items.id');

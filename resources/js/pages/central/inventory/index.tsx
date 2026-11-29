@@ -1,3 +1,27 @@
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Timeline } from '@/components/common/timeline';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
+import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/common/drawer';
+import { PageHeader } from '@/components/common/page-header';
+import {
+    PaginationLinks,
+    type PaginationLink,
+} from '@/components/common/pagination-links';
+import { CatalogItemSelect } from '@/components/store/catalog-item-select';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatQuantity } from '@/lib/utils';
 import { Form, Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -22,34 +46,6 @@ import {
     Warehouse,
 } from 'lucide-react';
 import { useState } from 'react';
-import { PageHeader } from '@/components/common/page-header';
-import {
-    PaginationLinks,
-    type PaginationLink,
-} from '@/components/common/pagination-links';
-import { CatalogItemSelect } from '@/components/store/catalog-item-select';
-import { Button } from '@/components/ui/button';
-import { DateInput } from '@/components/ui/date-input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { formatQuantity } from '@/lib/utils';
 
 type Store = { id: number; code: string; name: string };
 type Item = {
@@ -129,6 +125,7 @@ type Props = {
         links: PaginationLink[];
         current_page?: number;
         per_page?: number;
+        total?: number;
     };
     categories?: { id: number; name: string }[];
     allItems: SimpleItem[];
@@ -137,6 +134,7 @@ type Props = {
         links: PaginationLink[];
         current_page?: number;
         per_page?: number;
+        total?: number;
     };
     suppliers: { id: number; code: string; name: string }[];
     movementTypes: { value: string; label: string }[];
@@ -611,7 +609,7 @@ export default function InventoryIndex({
                                     }`}
                                 >
                                     <Warehouse className="size-3.5" />
-                                    Stok Barang ({items.data.length})
+                                    Stok Barang ({items.total ?? items.data.length})
                                 </button>
                                 <button
                                     type="button"
@@ -651,7 +649,7 @@ export default function InventoryIndex({
                                 >
                                     <History className="size-3.5" />
                                     Riwayat Tambah Stok & Mutasi (
-                                    {movements.data.length})
+                                    {movements.total ?? movements.data.length})
                                 </button>
                             </div>
                         </div>
@@ -769,46 +767,46 @@ export default function InventoryIndex({
 
                         <CardContent className="p-0">
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
-                                    <thead className="border-b border-border/60 bg-muted/40 font-semibold tracking-wider text-muted-foreground uppercase">
-                                        <tr>
-                                            <th className="w-12 px-3 py-3 text-center">
+                                <Table className="w-full text-left text-xs">
+                                    <TableHeader className="border-b border-border/60 bg-muted/40 font-semibold tracking-wider text-muted-foreground uppercase">
+                                        <TableRow>
+                                            <TableHead className="w-12 px-3 py-3 text-center">
                                                 #
-                                            </th>
-                                            <th className="px-4 py-3">
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3">
                                                 Barang & SKU
-                                            </th>
-                                            <th className="px-3 py-3 text-center">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-3 text-center">
                                                 Satuan
-                                            </th>
-                                            <th className="px-4 py-3 text-right">
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3 text-right">
                                                 Stok Fisik
-                                            </th>
-                                            <th className="px-4 py-3 text-right">
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3 text-right">
                                                 Standar Minimal
-                                            </th>
-                                            <th className="px-4 py-3 text-right">
+                                            </TableHead>
+                                            <TableHead className="px-4 py-3 text-right">
                                                 Standar Stok
-                                            </th>
-                                            <th className="px-3 py-3 text-center">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-3 text-center">
                                                 Status
-                                            </th>
-                                            <th className="w-16 px-3 py-3 text-center">
+                                            </TableHead>
+                                            <TableHead className="w-16 px-3 py-3 text-center">
                                                 Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/50">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/50">
                                         {items.data.length === 0 ? (
-                                            <tr>
-                                                <td
+                                            <TableRow>
+                                                <TableCell
                                                     colSpan={8}
                                                     className="p-8 text-center text-muted-foreground"
                                                 >
                                                     Tidak ada data barang yang
                                                     cocok.
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ) : (
                                             items.data.map((item, index) => {
                                                 const current =
@@ -851,14 +849,14 @@ export default function InventoryIndex({
                                                     1;
 
                                                 return (
-                                                    <tr
+                                                    <DataTableRow
                                                         key={item.id}
                                                         className={`transition-colors ${isAlert ? 'bg-rose-500/5 hover:bg-rose-500/10' : 'hover:bg-muted/20'}`}
-                                                    >
-                                                        <td className="px-3 py-3 text-center font-mono text-muted-foreground">
+                                                     onOpen={() => setStockModalItem(item)}>
+                                                        <TableCell className="px-3 py-3 text-center font-mono text-muted-foreground">
                                                             {rowNumber}
-                                                        </td>
-                                                        <td className="px-4 py-3">
+                                                        </TableCell>
+                                                        <TableCell className="px-4 py-3">
                                                             <p className="font-semibold text-foreground">
                                                                 {item.name}
                                                             </p>
@@ -878,28 +876,28 @@ export default function InventoryIndex({
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                        </td>
-                                                        <td className="px-3 py-3 text-center font-mono text-muted-foreground">
+                                                        </TableCell>
+                                                        <TableCell className="px-3 py-3 text-center font-mono text-muted-foreground">
                                                             {item.unit.symbol}
-                                                        </td>
-                                                        <td
+                                                        </TableCell>
+                                                        <TableCell
                                                             className={`px-4 py-3 text-right font-mono font-bold tabular-nums ${isAlert ? 'font-extrabold text-rose-600 dark:text-rose-400' : 'text-foreground'}`}
                                                         >
                                                             {formatQuantity(
                                                                 current,
                                                             )}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-right font-mono font-medium text-rose-600 tabular-nums dark:text-rose-400">
+                                                        </TableCell>
+                                                        <TableCell className="px-4 py-3 text-right font-mono font-medium text-rose-600 tabular-nums dark:text-rose-400">
                                                             {formatQuantity(
                                                                 minCritical,
                                                             )}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-right font-mono text-foreground tabular-nums">
+                                                        </TableCell>
+                                                        <TableCell className="px-4 py-3 text-right font-mono text-foreground tabular-nums">
                                                             {formatQuantity(
                                                                 targetStock,
                                                             )}
-                                                        </td>
-                                                        <td className="px-3 py-3 text-center">
+                                                        </TableCell>
+                                                        <TableCell className="px-3 py-3 text-center">
                                                             {isOutOfStock ? (
                                                                 <span className="inline-flex items-center gap-1 rounded-full border border-rose-600/30 bg-rose-600/15 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
                                                                     <AlertCircle className="size-3" />
@@ -921,8 +919,8 @@ export default function InventoryIndex({
                                                                     Aman
                                                                 </span>
                                                             )}
-                                                        </td>
-                                                        <td className="px-3 py-3 text-center">
+                                                        </TableCell>
+                                                        <TableCell className="px-3 py-3 text-center">
                                                             <DropdownMenu>
                                                                 <DropdownMenuTrigger
                                                                     asChild
@@ -970,13 +968,13 @@ export default function InventoryIndex({
                                                                     </DropdownMenuItem>
                                                                 </DropdownMenuContent>
                                                             </DropdownMenu>
-                                                        </td>
-                                                    </tr>
+                                                        </TableCell>
+                                                    </DataTableRow>
                                                 );
                                             })
                                         )}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
 
                             <div className="border-t border-border/50 p-3">
@@ -1045,25 +1043,8 @@ export default function InventoryIndex({
                                     className="flex flex-wrap items-center gap-2"
                                 >
                                     {/* Integrated Date Range Pill */}
-                                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-background px-2.5 py-1 text-xs shadow-2xs">
-                                        <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
-                                        <DateInput
-                                            name="date_from"
-                                            defaultValue={filters.date_from}
-                                            className="w-[115px] bg-transparent font-mono text-xs text-foreground focus:outline-none"
-                                            aria-label="Tanggal mulai"
-                                            title="Tanggal mulai (Awal bulan)"
-                                        />
-                                        <span className="text-[11px] font-medium text-muted-foreground select-none">
-                                            s/d
-                                        </span>
-                                        <DateInput
-                                            name="date_to"
-                                            defaultValue={filters.date_to}
-                                            className="w-[115px] bg-transparent font-mono text-xs text-foreground focus:outline-none"
-                                            aria-label="Tanggal akhir"
-                                            title="Tanggal akhir (Akhir bulan)"
-                                        />
+                                    <div className="w-full min-w-0 sm:w-64">
+                                        <DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} />
                                     </div>
 
                                     {/* Movement Type Select */}
@@ -1134,243 +1115,22 @@ export default function InventoryIndex({
                                     stok untuk gudang pusat pada periode ini.
                                 </p>
                             ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-xs">
-                                        <thead className="border-b border-border/60 bg-muted/30 font-semibold tracking-wider text-muted-foreground uppercase">
-                                            <tr>
-                                                <th className="w-10 px-3 py-2.5 text-center">
-                                                    #
-                                                </th>
-                                                <th className="px-3 py-2.5">
-                                                    Waktu
-                                                </th>
-                                                <th className="px-3 py-2.5">
-                                                    No. Referensi / Batch
-                                                </th>
-                                                <th className="px-3 py-2.5 text-center">
-                                                    Tipe
-                                                </th>
-                                                <th className="px-4 py-2.5">
-                                                    Item / Request
-                                                </th>
-                                                <th className="px-3 py-2.5 text-right">
-                                                    Total Perubahan
-                                                </th>
-                                                <th className="px-4 py-2.5">
-                                                    Supplier
-                                                </th>
-                                                <th className="px-4 py-2.5">
-                                                    Alasan
-                                                </th>
-                                                <th className="px-3 py-2.5">
-                                                    Oleh
-                                                </th>
-                                                <th className="w-20 px-3 py-2.5 text-center">
-                                                    Aksi
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-border/50">
-                                            {movements.data.map(
-                                                (movement, idx) => {
-                                                    const diff = Number(
-                                                        movement.quantity_difference,
-                                                    );
-                                                    const movePage =
-                                                        movements.current_page ||
-                                                        1;
-                                                    const movePerPage =
-                                                        movements.per_page ||
-                                                        20;
-                                                    const rowNo =
-                                                        (movePage - 1) *
-                                                            movePerPage +
-                                                        idx +
-                                                        1;
-                                                    const totalItems =
-                                                        movement.total_items ??
-                                                        (movement.items
-                                                            ?.length ||
-                                                            1);
-
-                                                    return (
-                                                        <tr
-                                                            key={movement.id}
-                                                            className="transition-colors hover:bg-muted/20"
-                                                        >
-                                                            <td className="px-3 py-2.5 text-center font-mono text-muted-foreground">
-                                                                {rowNo}
-                                                            </td>
-                                                            <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap text-muted-foreground">
-                                                                {movement.created_at
-                                                                    ? new Date(
-                                                                          movement.created_at,
-                                                                      ).toLocaleString(
-                                                                          'id-ID',
-                                                                          {
-                                                                              day: '2-digit',
-                                                                              month: '2-digit',
-                                                                              year: 'numeric',
-                                                                              hour: '2-digit',
-                                                                              minute: '2-digit',
-                                                                          },
-                                                                      )
-                                                                    : '—'}
-                                                            </td>
-                                                            <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">
-                                                                {movement.batch_number ? (
-                                                                    <span className="inline-flex items-center rounded-md border border-border/50 bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
-                                                                        {
-                                                                            movement.batch_number
-                                                                        }
-                                                                    </span>
-                                                                ) : (
-                                                                    <span className="text-muted-foreground">
-                                                                        —
-                                                                    </span>
-                                                                )}
-                                                            </td>
-                                                            <td className="px-3 py-2.5 text-center">
-                                                                {getMovementTypeBadge(
-                                                                    movement.movement_type,
-                                                                )}
-                                                            </td>
-                                                            <td className="px-4 py-2.5">
-                                                                {totalItems >
-                                                                1 ? (
-                                                                    <div>
-                                                                        <div className="flex items-center gap-1.5">
-                                                                            <span className="font-semibold text-foreground">
-                                                                                {
-                                                                                    totalItems
-                                                                                }{' '}
-                                                                                Item
-                                                                                Barang
-                                                                            </span>
-                                                                            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                                                                                Kolektif
-                                                                            </span>
-                                                                        </div>
-                                                                        <p
-                                                                            className="max-w-xs truncate text-[11px] text-muted-foreground"
-                                                                            title={movement.items
-                                                                                ?.map(
-                                                                                    (
-                                                                                        i,
-                                                                                    ) =>
-                                                                                        i.name,
-                                                                                )
-                                                                                .join(
-                                                                                    ', ',
-                                                                                )}
-                                                                        >
-                                                                            {movement.items
-                                                                                ?.slice(
-                                                                                    0,
-                                                                                    2,
-                                                                                )
-                                                                                .map(
-                                                                                    (
-                                                                                        i,
-                                                                                    ) =>
-                                                                                        i.name,
-                                                                                )
-                                                                                .join(
-                                                                                    ', ',
-                                                                                )}
-                                                                            {(movement
-                                                                                .items
-                                                                                ?.length ??
-                                                                                0) >
-                                                                            2
-                                                                                ? `, +${(movement.items?.length ?? 0) - 2} lainnya`
-                                                                                : ''}
-                                                                        </p>
-                                                                    </div>
-                                                                ) : (
-                                                                    <div>
-                                                                        <p className="font-semibold text-foreground">
-                                                                            {movement
-                                                                                .items?.[0]
-                                                                                ?.name ??
-                                                                                movement
-                                                                                    .item
-                                                                                    ?.name}
-                                                                        </p>
-                                                                        <p className="font-mono text-[11px] text-muted-foreground">
-                                                                            {movement
-                                                                                .items?.[0]
-                                                                                ?.sku ??
-                                                                                movement
-                                                                                    .item
-                                                                                    ?.sku}
-                                                                        </p>
-                                                                    </div>
-                                                                )}
-                                                            </td>
-                                                            <td
-                                                                className={`px-3 py-2.5 text-right font-mono font-bold tabular-nums ${
-                                                                    diff < 0
-                                                                        ? 'text-rose-600 dark:text-rose-400'
-                                                                        : 'text-emerald-600 dark:text-emerald-400'
-                                                                }`}
-                                                            >
-                                                                {diff > 0
-                                                                    ? `+${formatQuantity(movement.quantity_difference)}`
-                                                                    : formatQuantity(
-                                                                          movement.quantity_difference,
-                                                                      )}
-                                                            </td>
-                                                            <td className="px-4 py-2.5 text-muted-foreground">
-                                                                {movement
-                                                                    .supplier
-                                                                    ?.name ??
-                                                                    'Internal'}
-                                                            </td>
-                                                            <td
-                                                                className="max-w-[200px] truncate px-4 py-2.5 text-foreground"
-                                                                title={
-                                                                    movement.reason
-                                                                }
-                                                            >
-                                                                {
-                                                                    movement.reason
-                                                                }
-                                                            </td>
-                                                            <td className="px-3 py-2.5 text-muted-foreground">
-                                                                {movement
-                                                                    .creator
-                                                                    ?.name ??
-                                                                    'Sistem'}
-                                                            </td>
-                                                            <td className="px-3 py-2.5 text-center">
-                                                                <Button
-                                                                    type="button"
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    onClick={() =>
-                                                                        setDetailMovement(
-                                                                            movement,
-                                                                        )
-                                                                    }
-                                                                    className="h-7 gap-1 px-2 text-xs hover:bg-primary/5 hover:text-primary"
-                                                                    title="Lihat rincian item transaksi ini"
-                                                                >
-                                                                    <Eye className="size-3" />
-                                                                    Detail
-                                                                </Button>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                },
-                                            )}
-                                        </tbody>
-                                    </table>
+                                <div className="p-5">
+                                    <Timeline label="Riwayat Transaksi Stok" events={movements.data.map((movement) => ({
+                                        id: movement.id, title: movement.batch_number || movement.item?.name || 'Transaksi stok',
+                                        occurred_at: movement.created_at, actor: movement.creator?.name, notes: movement.reason,
+                                        document: movement.reference_id ? `${movement.reference_type ?? 'Referensi'} #${movement.reference_id}` : undefined,
+                                        content: <div className="space-y-2">
+                                            <div className="flex flex-wrap items-center gap-2">{getMovementTypeBadge(movement.movement_type)}<strong className={Number(movement.quantity_difference) < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}>{Number(movement.quantity_difference) > 0 ? '+' : ''}{formatQuantity(movement.quantity_difference)}</strong><span className="text-xs text-muted-foreground">{movement.supplier?.name ?? 'Internal'}</span></div>
+                                            <p className="text-sm">{movement.items?.map((item) => `${item.name} (${item.sku})`).join(', ') || movement.item?.name}</p>
+                                            <Button type="button" variant="outline" size="sm" onClick={() => setDetailMovement(movement)}><Eye className="size-3.5" />Detail Transaksi</Button>
+                                        </div>,
+                                    }))} />
                                 </div>
                             )}
 
                             <div className="border-t border-border/50 p-3">
-                                <PaginationLinks pagination={movements} />
+                                <PaginationLinks pagination={movements} pageName="movement_page" />
                             </div>
                         </CardContent>
                     </Card>
@@ -1378,27 +1138,27 @@ export default function InventoryIndex({
             </main>
 
             {/* Modal: Tambah Stok Kolektif (Bulk Stock) */}
-            <Dialog open={bulkModalOpen} onOpenChange={setBulkModalOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-                    <DialogHeader className="border-b border-border/40 pb-1">
-                        <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+            <Drawer open={bulkModalOpen} onOpenChange={setBulkModalOpen}>
+                <DrawerContent className="sm:max-w-3xl">
+                    <DrawerHeader>
+                        <DrawerTitle className="flex items-center gap-2 text-base font-semibold">
                             <PlusCircle className="size-4 text-primary" />
                             Tambah Stok Kolektif
-                        </DialogTitle>
-                    </DialogHeader>
-
+                        </DrawerTitle>
+                    </DrawerHeader>
                     <form
                         onSubmit={handleBulkSubmit}
-                        className="space-y-4 pt-1"
+                        className="flex min-h-0 flex-1 flex-col"
                     >
-                        {bulkError && (
-                            <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
+                        <DrawerBody>
+                            {bulkError && (
+                                <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
                                 <AlertCircle className="size-4 shrink-0" />
                                 <span>{bulkError}</span>
                             </div>
-                        )}
+                            )}
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label className="text-xs font-medium text-foreground">
                                     Tipe Penyesuaian
@@ -1445,7 +1205,7 @@ export default function InventoryIndex({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label className="text-xs font-medium text-foreground">
                                     Alasan Penambahan *
@@ -1476,8 +1236,8 @@ export default function InventoryIndex({
                             </div>
                         </div>
 
-                        {/* Dynamic Multi-Item Table (Murni Kuantitas) */}
-                        <div className="space-y-2 pt-1">
+                            {/* Dynamic Multi-Item Table (Murni Kuantitas) */}
+                            <div className="space-y-2 pt-1">
                             <div className="flex items-center justify-between">
                                 <Label className="text-xs font-semibold text-foreground">
                                     Daftar Barang ({bulkRows.length})
@@ -1495,29 +1255,29 @@ export default function InventoryIndex({
                             </div>
 
                             <div className="overflow-x-auto rounded-lg border border-border/60">
-                                <table className="w-full min-w-[360px] text-left text-xs">
-                                    <thead className="border-b border-border/50 bg-muted/40 text-[11px] font-semibold text-muted-foreground uppercase">
-                                        <tr>
-                                            <th className="px-3 py-2">
+                                <Table className="w-full min-w-[360px] text-left text-xs">
+                                    <TableHeader className="border-b border-border/50 bg-muted/40 text-[11px] font-semibold text-muted-foreground uppercase">
+                                        <TableRow>
+                                            <TableHead className="px-3 py-2">
                                                 Barang
-                                            </th>
-                                            <th className="w-36 px-3 py-2 text-right">
+                                            </TableHead>
+                                            <TableHead className="w-36 px-3 py-2 text-right">
                                                 Jumlah (+Qty)
-                                            </th>
-                                            <th className="w-10 px-2 py-2 text-center"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/50">
+                                            </TableHead>
+                                            <TableHead className="w-10 px-2 py-2 text-center"></TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/50">
                                         {bulkRows.length === 0 ? (
-                                            <tr>
-                                                <td
+                                            <TableRow>
+                                                <TableCell
                                                     colSpan={3}
                                                     className="p-4 text-center text-muted-foreground"
                                                 >
                                                     Belum ada baris barang. Klik
                                                     &quot;Tambah Baris&quot;.
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ) : (
                                             bulkRows.map((row, index) => {
                                                 const currentItem =
@@ -1527,11 +1287,11 @@ export default function InventoryIndex({
                                                             row.item_id,
                                                     );
                                                 return (
-                                                    <tr
+                                                    <TableRow
                                                         key={index}
                                                         className="hover:bg-muted/10"
                                                     >
-                                                        <td className="px-3 py-2">
+                                                        <TableCell className="px-3 py-2">
                                                             <CatalogItemSelect
                                                                 name={`bulk_items[${index}][item_id]`}
                                                                 value={String(
@@ -1553,8 +1313,8 @@ export default function InventoryIndex({
                                                                 placeholder="Pilih atau cari barang..."
                                                                 className="w-full"
                                                             />
-                                                        </td>
-                                                        <td className="px-3 py-2 text-right">
+                                                        </TableCell>
+                                                        <TableCell className="px-3 py-2 text-right">
                                                             <div className="flex items-center justify-end gap-1.5">
                                                                 <Input
                                                                     type="number"
@@ -1586,8 +1346,8 @@ export default function InventoryIndex({
                                                                     }
                                                                 </span>
                                                             </div>
-                                                        </td>
-                                                        <td className="px-2 py-2 text-center">
+                                                        </TableCell>
+                                                        <TableCell className="px-2 py-2 text-center">
                                                             <Button
                                                                 type="button"
                                                                 variant="ghost"
@@ -1601,13 +1361,13 @@ export default function InventoryIndex({
                                                             >
                                                                 <Trash2 className="size-3.5" />
                                                             </Button>
-                                                        </td>
-                                                    </tr>
+                                                        </TableCell>
+                                                    </TableRow>
                                                 );
                                             })
                                         )}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
 
                             {/* Summary Footer */}
@@ -1626,16 +1386,14 @@ export default function InventoryIndex({
                                 </span>
                             </div>
                         </div>
-
-                        <DialogFooter className="pt-2">
+                        </DrawerBody>
+                        <DrawerFooter>
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setBulkModalOpen(false)}
-                            >
-                                Batal
-                            </Button>
+                            >Tutup</Button>
                             <Button
                                 type="submit"
                                 size="sm"
@@ -1648,47 +1406,47 @@ export default function InventoryIndex({
                                     ? 'Menyimpan...'
                                     : 'Simpan Semua Stok (+)'}
                             </Button>
-                        </DialogFooter>
+                        </DrawerFooter>
                     </form>
-                </DialogContent>
-            </Dialog>
+                </DrawerContent>
+            </Drawer>
 
             {/* Modal: Sesuaikan Saldo Stok Tunggal (Murni Kuantitas) */}
-            <Dialog
+            <Drawer
                 open={!!stockModalItem}
                 onOpenChange={(open) => !open && setStockModalItem(null)}
             >
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="text-base font-semibold">
+                <DrawerContent>
+                    <DrawerHeader>
+                        <DrawerTitle className="text-base font-semibold">
                             Sesuaikan Stok Barang
-                        </DialogTitle>
-                        <DialogDescription className="text-xs">
+                        </DrawerTitle>
+                        <DrawerDescription className="text-xs">
                             {stockModalItem
                                 ? `${stockModalItem.sku} — ${stockModalItem.name} (${stockModalItem.unit.symbol})`
                                 : ''}
-                        </DialogDescription>
-                    </DialogHeader>
-
+                        </DrawerDescription>
+                    </DrawerHeader>
                     {stockModalItem && (
                         <Form
                             action="/central/inventory/stock"
                             method="put"
                             onSuccess={() => setStockModalItem(null)}
-                            className="space-y-3 pt-2"
+                            className="flex min-h-0 flex-1 flex-col"
                         >
-                            <input
+                            <DrawerBody>
+                                <input
                                 type="hidden"
                                 name="store_id"
                                 value={selectedStoreId ?? ''}
                             />
-                            <input
+                                <input
                                 type="hidden"
                                 name="item_id"
                                 value={stockModalItem.id}
                             />
 
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div className="space-y-1">
                                     <Label className="text-xs font-semibold">
                                         Jumlah Stok Fisik Baru *
@@ -1727,7 +1485,7 @@ export default function InventoryIndex({
                                 </div>
                             </div>
 
-                            <div className="space-y-1">
+                                <div className="space-y-1">
                                 <Label className="text-xs font-semibold">
                                     Supplier (Opsional)
                                 </Label>
@@ -1748,7 +1506,7 @@ export default function InventoryIndex({
                                 </select>
                             </div>
 
-                            <div className="space-y-1">
+                                <div className="space-y-1">
                                 <Label className="text-xs font-semibold">
                                     Alasan Penyesuaian *
                                 </Label>
@@ -1760,7 +1518,7 @@ export default function InventoryIndex({
                                 />
                             </div>
 
-                            <div className="space-y-1">
+                                <div className="space-y-1">
                                 <Label className="text-xs font-semibold">
                                     Catatan Tambahan (Opsional)
                                 </Label>
@@ -1770,16 +1528,14 @@ export default function InventoryIndex({
                                     className="h-9 text-xs"
                                 />
                             </div>
-
-                            <DialogFooter className="pt-2">
+                            </DrawerBody>
+                            <DrawerFooter>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setStockModalItem(null)}
-                                >
-                                    Batal
-                                </Button>
+                                >Tutup</Button>
                                 <Button
                                     type="submit"
                                     size="sm"
@@ -1787,48 +1543,47 @@ export default function InventoryIndex({
                                 >
                                     Simpan Perubahan
                                 </Button>
-                            </DialogFooter>
+                            </DrawerFooter>
                         </Form>
-                    )}
-                </DialogContent>
-            </Dialog>
+                    )}</DrawerContent>
+            </Drawer>
 
             {/* Modal: Atur Standar Minimum Khusus Toko */}
-            <Dialog
+            <Drawer
                 open={!!standardModalItem}
                 onOpenChange={(open) => !open && setStandardModalItem(null)}
             >
-                <DialogContent className="sm:max-w-sm">
-                    <DialogHeader>
-                        <DialogTitle className="text-base font-semibold">
+                <DrawerContent>
+                    <DrawerHeader>
+                        <DrawerTitle className="text-base font-semibold">
                             Atur Standar Stok ({activeStore?.name ?? 'Gudang Pusat'})
-                        </DialogTitle>
-                        <DialogDescription className="text-xs">
+                        </DrawerTitle>
+                        <DrawerDescription className="text-xs">
                             {standardModalItem
                                 ? `${standardModalItem.sku} — ${standardModalItem.name}`
                                 : ''}
-                        </DialogDescription>
-                    </DialogHeader>
-
+                        </DrawerDescription>
+                    </DrawerHeader>
                     {standardModalItem && (
                         <Form
                             action="/central/inventory/standard"
                             method="put"
                             onSuccess={() => setStandardModalItem(null)}
-                            className="space-y-3 pt-2"
+                            className="flex min-h-0 flex-1 flex-col"
                         >
-                            <input
+                            <DrawerBody>
+                                <input
                                 type="hidden"
                                 name="store_id"
                                 value={selectedStoreId ?? ''}
                             />
-                            <input
+                                <input
                                 type="hidden"
                                 name="item_id"
                                 value={standardModalItem.id}
                             />
 
-                            <div className="space-y-1 rounded-lg border bg-muted/30 p-2.5 text-xs text-muted-foreground">
+                                <div className="space-y-1 rounded-lg border bg-muted/30 p-2.5 text-xs text-muted-foreground">
                                 <div>
                                     Standar default master: Standar Minimal{' '}
                                     <strong className="font-mono text-rose-600 dark:text-rose-400">
@@ -1849,7 +1604,7 @@ export default function InventoryIndex({
                                 </div>
                             </div>
 
-                            <div className="space-y-1">
+                                <div className="space-y-1">
                                 <Label className="text-xs font-semibold">
                                     Standar Minimal (Batas Kritis) (
                                     {standardModalItem.unit.symbol})
@@ -1868,12 +1623,10 @@ export default function InventoryIndex({
                                     required
                                     className="h-9 text-xs font-medium tabular-nums"
                                 />
-                                <p className="text-[10px] text-muted-foreground">
-                                    Batas alarm stok kritis (merah) untuk validasi pengadaan.
-                                </p>
+
                             </div>
 
-                            <div className="space-y-1">
+                                <div className="space-y-1">
                                 <Label className="text-xs font-semibold">
                                     Standar Stok (Standard Stock) (
                                     {standardModalItem.unit.symbol})
@@ -1893,20 +1646,16 @@ export default function InventoryIndex({
                                     required
                                     className="h-9 text-xs font-medium tabular-nums"
                                 />
-                                <p className="text-[10px] text-muted-foreground">
-                                    Target kuantitas ideal stok pusat (Qty pengajuan = Standar Stok - Stok).
-                                </p>
-                            </div>
 
-                            <DialogFooter className="pt-2">
+                            </div>
+                            </DrawerBody>
+                            <DrawerFooter>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setStandardModalItem(null)}
-                                >
-                                    Batal
-                                </Button>
+                                >Tutup</Button>
                                 <Button
                                     type="submit"
                                     size="sm"
@@ -1914,45 +1663,44 @@ export default function InventoryIndex({
                                 >
                                     Simpan Standar
                                 </Button>
-                            </DialogFooter>
+                            </DrawerFooter>
                         </Form>
-                    )}
-                </DialogContent>
-            </Dialog>
+                    )}</DrawerContent>
+            </Drawer>
 
             {/* Modal Detail Transaksi Tambah Stok */}
-            <Dialog
+            <Drawer
                 open={!!detailMovement}
                 onOpenChange={(open) => !open && setDetailMovement(null)}
             >
-                <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden p-0 sm:max-w-2xl">
-                    <DialogHeader className="border-b border-border/50 bg-muted/20 p-5 pb-3">
+                <DrawerContent className="sm:max-w-3xl">
+                    <DrawerHeader>
                         <div className="flex items-start justify-between gap-3">
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
-                                    <DialogTitle className="text-base font-semibold text-foreground">
+                                    <DrawerTitle className="text-base font-semibold text-foreground">
                                         Rincian Transaksi Stok
-                                    </DialogTitle>
+                                    </DrawerTitle>
                                     {detailMovement?.batch_number && (
                                         <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
                                             {detailMovement.batch_number}
                                         </span>
                                     )}
                                 </div>
-                                <DialogDescription className="text-xs text-muted-foreground">
+                                <DrawerDescription className="text-xs text-muted-foreground">
                                     Waktu:{' '}
                                     {detailMovement?.created_at
                                         ? new Date(
-                                              detailMovement.created_at,
-                                          ).toLocaleString('id-ID', {
-                                              day: '2-digit',
-                                              month: 'long',
-                                              year: 'numeric',
-                                              hour: '2-digit',
-                                              minute: '2-digit',
-                                          })
+                                            detailMovement.created_at,
+                                        ).toLocaleString('id-ID', {
+                                            day: '2-digit',
+                                            month: 'long',
+                                            year: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                        })
                                         : '—'}
-                                </DialogDescription>
+                                </DrawerDescription>
                             </div>
                             {detailMovement &&
                                 getMovementTypeBadge(
@@ -2022,10 +1770,8 @@ export default function InventoryIndex({
                                 )}
                             </div>
                         )}
-                    </DialogHeader>
-
-                    {/* Items Table */}
-                    <div className="flex-1 overflow-y-auto p-5 pt-3">
+                    </DrawerHeader>
+                    <DrawerBody><div className="space-y-4">
                         <h4 className="mb-2 text-xs font-semibold tracking-wider text-foreground uppercase">
                             Daftar Item Barang (
                             {detailMovement?.items?.length ??
@@ -2033,33 +1779,33 @@ export default function InventoryIndex({
                             )
                         </h4>
                         <div className="overflow-x-auto rounded-lg border border-border/60">
-                            <table className="w-full text-left text-xs">
-                                <thead className="border-b border-border/60 bg-muted/40 font-semibold text-muted-foreground">
-                                    <tr>
-                                        <th className="w-10 px-3 py-2 text-center">
+                            <Table className="w-full text-left text-xs">
+                                <TableHeader className="border-b border-border/60 bg-muted/40 font-semibold text-muted-foreground">
+                                    <TableRow>
+                                        <TableHead className="w-10 px-3 py-2 text-center">
                                             #
-                                        </th>
-                                        <th className="px-3 py-2">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2">
                                             Item Barang
-                                        </th>
-                                        <th className="px-2 py-2 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-2 py-2 text-center">
                                             Satuan
-                                        </th>
-                                        <th className="px-3 py-2 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2 text-right">
                                             Stok Sebelum
-                                        </th>
-                                        <th className="px-3 py-2 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2 text-right">
                                             Perubahan
-                                        </th>
-                                        <th className="px-3 py-2 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2 text-right">
                                             Stok Akhir
-                                        </th>
-                                        <th className="px-3 py-2 text-right">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2 text-right">
                                             Biaya / Pcs
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/50">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-border/50">
                                     {(detailMovement?.items &&
                                     detailMovement.items.length > 0
                                         ? detailMovement.items
@@ -2094,55 +1840,55 @@ export default function InventoryIndex({
                                               },
                                           ]
                                     ).map((itm, idx) => (
-                                        <tr
+                                        <TableRow
                                             key={itm.id || idx}
                                             className="hover:bg-muted/10"
                                         >
-                                            <td className="px-3 py-2 text-center font-mono text-muted-foreground">
+                                            <TableCell className="px-3 py-2 text-center font-mono text-muted-foreground">
                                                 {idx + 1}
-                                            </td>
-                                            <td className="px-3 py-2">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2">
                                                 <p className="font-semibold text-foreground">
                                                     {itm.name}
                                                 </p>
                                                 <p className="font-mono text-[10px] text-muted-foreground">
                                                     {itm.sku}
                                                 </p>
-                                            </td>
-                                            <td className="px-2 py-2 text-center font-mono text-muted-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-2 py-2 text-center font-mono text-muted-foreground">
                                                 {itm.unit}
-                                            </td>
-                                            <td className="px-3 py-2 text-right font-mono text-muted-foreground tabular-nums">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2 text-right font-mono text-muted-foreground tabular-nums">
                                                 {formatQuantity(
                                                     itm.previous_quantity,
                                                 )}
-                                            </td>
-                                            <td className="px-3 py-2 text-right font-mono font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2 text-right font-mono font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
                                                 {itm.quantity_difference > 0
                                                     ? `+${formatQuantity(itm.quantity_difference)}`
                                                     : formatQuantity(
                                                           itm.quantity_difference,
                                                       )}
-                                            </td>
-                                            <td className="px-3 py-2 text-right font-mono font-semibold text-foreground tabular-nums">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2 text-right font-mono font-semibold text-foreground tabular-nums">
                                                 {formatQuantity(
                                                     itm.new_quantity,
                                                 )}
-                                            </td>
-                                            <td className="px-3 py-2 text-right font-mono text-muted-foreground tabular-nums">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2 text-right font-mono text-muted-foreground tabular-nums">
                                                 {itm.unit_cost !== null &&
                                                 itm.unit_cost !== undefined
                                                     ? `Rp ${Number(itm.unit_cost).toLocaleString('id-ID')}`
                                                     : '—'}
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </TableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     </div>
-
-                    <DialogFooter className="border-t border-border/50 bg-muted/10 p-3">
+                    </DrawerBody>
+                    <DrawerFooter>
                         <Button
                             variant="secondary"
                             size="sm"
@@ -2151,9 +1897,9 @@ export default function InventoryIndex({
                         >
                             Tutup
                         </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                    </DrawerFooter>
+                </DrawerContent>
+            </Drawer>
         </>
     );
 }

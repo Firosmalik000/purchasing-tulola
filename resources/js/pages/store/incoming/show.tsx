@@ -1,7 +1,16 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { TimelineCard, Timeline, type TimelineEvent } from '@/components/common/timeline';
+import { ConfirmationPrompt } from '@/components/common/confirmation-modal';
+import { OrderStatusBadge } from '@/components/common/order-status-badge';
+import { PageDrawer } from '@/components/common/page-drawer';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DateTimeInput } from '@/components/ui/date-time-input';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatQuantity } from '@/lib/utils';
+import { Head, useForm } from '@inertiajs/react';
 import {
     AlertCircle,
-    ArrowLeft,
     Calendar,
     CheckCircle2,
     Clock,
@@ -9,17 +18,10 @@ import {
     History as HistoryIcon,
     Package,
     PackageCheck,
-    Truck,
+    Truck
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { OrderStatusBadge } from '@/components/common/order-status-badge';
-import { PageHeader } from '@/components/common/page-header';
-import { Button } from '@/components/ui/button';
-import { DateTimeInput } from '@/components/ui/date-time-input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { formatQuantity } from '@/lib/utils';
+import { useState } from 'react';
 
 type Store = { id: number; code: string; name: string };
 type Line = {
@@ -79,11 +81,15 @@ function localDateTime() {
 
 export default function IncomingShow({
     purchaseOrder,
+    timeline = [],
     store,
 }: {
     purchaseOrder: Order;
+    timeline: TimelineEvent[];
     store: Store;
 }) {
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [receiving, setReceiving] = useState(false);
     const receivableLines = purchaseOrder.lines.filter(
         (line) => Number(line.outstanding_quantity) > 0,
     );
@@ -99,6 +105,7 @@ export default function IncomingShow({
 
     function submit(event: FormEvent) {
         event.preventDefault();
+        if (!confirmOpen) { setConfirmOpen(true); return; }
         form.transform((data) => ({
             ...data,
             items: data.items.filter(
@@ -107,7 +114,8 @@ export default function IncomingShow({
         }));
         form.post(`/store/incoming/${purchaseOrder.id}/receipts`, {
             preserveScroll: true,
-            preserveState: false,
+            preserveState: 'errors',
+            onSuccess: () => setConfirmOpen(false),
         });
     }
 
@@ -118,24 +126,10 @@ export default function IncomingShow({
     return (
         <>
             <Head title={`Order ${purchaseOrder.number}`} />
-            <main className="flex flex-1 flex-col gap-6 p-4 md:p-8">
-                <PageHeader
-                    badge="Order Toko"
-                    title={purchaseOrder.number}
-                    actions={
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <OrderStatusBadge status={purchaseOrder.status} />
-                            <Button variant="outline" asChild>
-                                <Link
-                                    href={`/store/incoming?store_id=${store.id}`}
-                                >
-                                    <ArrowLeft className="size-4" /> Kembali
-                                </Link>
-                            </Button>
-                        </div>
-                    }
-                />
+            <PageDrawer title={purchaseOrder.number} description={<OrderStatusBadge status={purchaseOrder.status} />} returnUrl={`/store/incoming?store_id=${store.id}`} footer={<>{purchaseOrder.can_receive && (receiving ? <><Button type="button" variant="outline" onClick={() => setReceiving(false)} disabled={form.processing}>Batal Penerimaan</Button><Button type="button" onClick={() => setConfirmOpen(true)} disabled={form.processing}>{form.processing ? "Menyimpan..." : "Konfirmasi Terima"}</Button></> : <Button type="button" onClick={() => setReceiving(true)}>Terima Barang</Button>)}</>}>
 
+
+                <ConfirmationPrompt open={confirmOpen} onOpenChange={setConfirmOpen} title="Konfirmasi Penerimaan?" description={<p>Catat penerimaan order {purchaseOrder.number} sesuai jumlah yang diisi. Stok akan diperbarui setelah penerimaan berhasil.</p>} busy={form.processing} confirmLabel="Konfirmasi Terima" formId="receive-order" error={Object.values(form.errors)[0]} />
                 {!purchaseOrder.can_receive && (
                     <div
                         className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
@@ -354,7 +348,7 @@ export default function IncomingShow({
                 </Card>
 
                 {/* Receiving Confirmation Form */}
-                {purchaseOrder.can_receive && (
+                {receiving && purchaseOrder.can_receive && (
                     <Card className="border-border/70 shadow-xs">
                         <CardHeader className="border-b border-border/50 px-5 py-3.5">
                             <div className="flex items-center gap-2.5">
@@ -377,7 +371,7 @@ export default function IncomingShow({
                                     </p>
                                 </div>
                             ) : (
-                                <form onSubmit={submit} className="space-y-5">
+                                <form onSubmit={submit} className="space-y-5" id="receive-order">
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <div className="space-y-1.5">
                                             <Label
@@ -574,23 +568,14 @@ export default function IncomingShow({
                                         </div>
                                     )}
 
-                                    <div className="flex justify-end pt-2">
-                                        <Button
-                                            disabled={form.processing}
-                                            className="gap-2 bg-emerald-600 font-medium text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
-                                        >
-                                            <PackageCheck className="size-4" />
-                                            {form.processing
-                                                ? 'Menyimpan...'
-                                                : 'Konfirmasi Terima'}
-                                        </Button>
-                                    </div>
+
                                 </form>
                             )}
                         </CardContent>
                     </Card>
                 )}
 
+                <TimelineCard events={timeline} />
                 {/* Receiving Receipts History */}
                 <Card className="border-border/70 shadow-xs">
                     <CardHeader className="border-b border-border/50 px-5 py-3.5">
@@ -604,78 +589,15 @@ export default function IncomingShow({
                         </div>
                     </CardHeader>
 
-                    <CardContent className="space-y-3 p-5">
-                        {purchaseOrder.receipts.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                                Belum ada tanda terima untuk pesanan ini.
-                            </p>
-                        ) : (
-                            purchaseOrder.receipts.map((receipt) => (
-                                <article
-                                    key={receipt.id}
-                                    className="space-y-3 rounded-xl border border-border/70 bg-card p-4 transition-colors hover:border-border"
-                                >
-                                    <div className="flex flex-col justify-between gap-2 border-b border-border/40 pb-3 sm:flex-row sm:items-center">
-                                        <div className="flex flex-wrap items-center gap-2.5">
-                                            <p className="font-mono text-sm font-bold text-foreground">
-                                                {receipt.number}
-                                            </p>
-                                            {receipt.is_partial ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                                                    <Clock className="size-3" />
-                                                    Penerimaan Sebagian
-                                                    (Parsial)
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                                    <CheckCircle2 className="size-3" />
-                                                    Penerimaan Lengkap (Selesai)
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <time className="font-mono text-xs text-muted-foreground">
-                                            {new Date(
-                                                receipt.received_at,
-                                            ).toLocaleString('id-ID', {
-                                                dateStyle: 'medium',
-                                                timeStyle: 'short',
-                                            })}
-                                        </time>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                                        <p>
-                                            Diverifikasi oleh:{' '}
-                                            <span className="font-medium text-foreground">
-                                                {receipt.receiver.name}
-                                            </span>
-                                            {receipt.notes ? (
-                                                <span>
-                                                    {' '}
-                                                    · Catatan:{' '}
-                                                    <em className="text-foreground">
-                                                        "{receipt.notes}"
-                                                    </em>
-                                                </span>
-                                            ) : null}
-                                        </p>
-                                        <p className="font-medium text-foreground">
-                                            Total Diterima:{' '}
-                                            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                                                {formatQuantity(
-                                                    receipt.total_quantity,
-                                                )}
-                                            </span>{' '}
-                                            unit
-                                        </p>
-                                    </div>
-                                </article>
-                            ))
-                        )}
+                    <CardContent className="p-5">
+                        <Timeline label="Riwayat Tanda Terima" events={purchaseOrder.receipts.map((receipt) => ({
+                            id: receipt.id, title: receipt.is_partial ? 'Penerimaan sebagian' : 'Penerimaan lengkap',
+                            occurred_at: receipt.received_at, actor: receipt.receiver.name, document: receipt.number, notes: receipt.notes,
+                            content: <p className="text-sm">Total diterima: <strong>{formatQuantity(receipt.total_quantity)}</strong> unit</p>,
+                        }))} />
                     </CardContent>
                 </Card>
-            </main>
+            </PageDrawer>
         </>
     );
 }

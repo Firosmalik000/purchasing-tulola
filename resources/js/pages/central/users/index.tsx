@@ -1,4 +1,19 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { useConfirmation } from '@/components/common/confirmation-modal';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
+import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/common/drawer';
+import { EmptyState } from '@/components/common/empty-state';
+import { PageHeader } from '@/components/common/page-header';
+import {
+    PaginationLinks,
+    type PaginationLink,
+} from '@/components/common/pagination-links';
+import { RecordCheckbox as Checkbox, RecordForm as Form, RecordInput as Input, RecordSelect, RecordView } from '@/components/common/record-fields';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Head, router } from '@inertiajs/react';
 import {
     Building2,
     Mail,
@@ -10,25 +25,7 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { EmptyState } from '@/components/common/empty-state';
-import { PageHeader } from '@/components/common/page-header';
-import {
-    PaginationLinks,
-    type PaginationLink,
-} from '@/components/common/pagination-links';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -37,7 +34,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+
 import { Label } from '@/components/ui/label';
 
 type Store = { id: number; code: string; name: string };
@@ -64,6 +61,8 @@ type Props = {
 };
 
 export default function UserIndex({ auth, users, stores, roles }: Props) {
+    const confirmAction = useConfirmation();
+    const [detailMode, setDetailMode] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [assigningUser, setAssigningUser] = useState<User | null>(null);
@@ -89,29 +88,36 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                     badge="Akses"
                     title="Pengguna"
                     actions={
-                        <Dialog
+                        <Drawer
                             open={createDialogOpen}
                             onOpenChange={setCreateDialogOpen}
                         >
-                            <DialogTrigger asChild>
+                            <DrawerTrigger asChild>
                                 <Button size="sm" className="h-8 shadow-xs">
                                     <UserPlus className="mr-1.5 size-3.5" />
                                     Tambah Pengguna
                                 </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle className="text-base font-semibold">
+                            </DrawerTrigger>
+                            <DrawerContent className="sm:max-w-2xl">
+                                <DrawerHeader>
+                                    <DrawerTitle className="text-base font-semibold">
                                         Tambah Pengguna Baru
-                                    </DialogTitle>
-                                    <DialogDescription className="text-xs">
+                                    </DrawerTitle>
+                                    <DrawerDescription className="text-xs">
                                         Undang staf atau buat akun baru untuk
                                         sistem purchasing.
-                                    </DialogDescription>
-                                </DialogHeader>
-
-                                {/* Mode Switch: Invite Email vs Manual Credentials */}
-                                <div className="grid grid-cols-2 gap-1 rounded-lg border border-border/80 bg-muted/40 p-1 text-xs">
+                                    </DrawerDescription>
+                                </DrawerHeader>
+                                <Form
+                                    action="/central/users"
+                                    method="post"
+                                    className="flex min-h-0 flex-1 flex-col"
+                                    onSuccess={() => setCreateDialogOpen(false)}
+                                    resetOnSuccess
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <DrawerBody><div className="grid grid-cols-2 gap-1 rounded-lg border border-border/80 bg-muted/40 p-1 text-xs">
                                     <button
                                         type="button"
                                         onClick={() => setIsInviteMode(true)}
@@ -135,23 +141,13 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                         Input Password Manual
                                     </button>
                                 </div>
+                                                <Input
+                                                    type="hidden"
+                                                    name="send_invitation"
+                                                    value={isInviteMode ? '1' : '0'}
+                                                />
 
-                                <Form
-                                    action="/central/users"
-                                    method="post"
-                                    className="space-y-3 pt-1"
-                                    onSuccess={() => setCreateDialogOpen(false)}
-                                    resetOnSuccess
-                                >
-                                    {({ errors, processing }) => (
-                                        <>
-                                            <input
-                                                type="hidden"
-                                                name="send_invitation"
-                                                value={isInviteMode ? '1' : '0'}
-                                            />
-
-                                            <div className="space-y-1">
+                                                <div className="space-y-1">
                                                 <Label
                                                     htmlFor="create-name"
                                                     className="text-xs font-medium"
@@ -170,7 +166,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                 />
                                             </div>
 
-                                            <div className="space-y-1">
+                                                <div className="space-y-1">
                                                 <Label
                                                     htmlFor="create-email"
                                                     className="text-xs font-medium"
@@ -182,7 +178,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                     name="email"
                                                     type="email"
                                                     className="h-8.5 text-xs"
-                                                    placeholder="email@tulolajewelry.com"
+                                                    placeholder="email@contoh.com"
                                                     required
                                                 />
                                                 <InputError
@@ -190,91 +186,89 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                 />
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <Label
+                                                <div className="space-y-1">
+                                                    <Label
                                                     htmlFor="create-role"
                                                     className="text-xs font-medium"
                                                 >
                                                     Peran / Role *
                                                 </Label>
-                                                <select
-                                                    id="create-role"
-                                                    name="role"
-                                                    value={selectedRole}
-                                                    onChange={(e) =>
-                                                        setSelectedRole(
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    className="form-select-custom h-8.5 w-full text-xs"
-                                                    required
-                                                >
-                                                    {roles.map((r) => (
-                                                        <option
-                                                            key={r.value}
-                                                            value={r.value}
-                                                        >
-                                                            {r.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <InputError
-                                                    message={errors.role}
-                                                />
-                                            </div>
+                                                    <RecordSelect
+                                                        id="create-role"
+                                                        name="role"
+                                                        value={selectedRole}
+                                                        onChange={(e) =>
+                                                            setSelectedRole(
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="form-select-custom h-8.5 w-full text-xs"
+                                                        required
+                                                    >
+                                                        {roles.map((r) => (
+                                                            <option
+                                                        key={r.value}
+                                                        value={r.value}
+                                                    >
+                                                        {r.label}
+                                                    </option>
+                                                        ))}
+                                                    </RecordSelect>
+                                                    <InputError message={errors.role} />
+                                                </div>
 
-                                            {/* Optional Store Assignment when role is STORE_PIC */}
-                                            {selectedRole === 'STORE_PIC' && (
-                                                <div className="space-y-1.5 rounded-lg border border-border/70 bg-muted/20 p-2.5">
-                                                    <Label
+                                                {/* Optional Store Assignment when role is STORE_PIC */}
+                                                {selectedRole === 'STORE_PIC' && (
+                                                    <div className="space-y-1.5 rounded-lg border border-border/70 bg-muted/20 p-2.5">
+                                                        <Label
                                                         htmlFor="create-store"
                                                         className="text-xs font-medium"
                                                     >
                                                         Tugaskan ke Toko Cabang
                                                         (Opsional)
                                                     </Label>
-                                                    <select
-                                                        id="create-store"
-                                                        name="store_id"
-                                                        className="form-select-custom h-8.5 w-full text-xs"
-                                                        defaultValue=""
-                                                    >
-                                                        <option value="">
+                                                        <RecordSelect
+                                                            id="create-store"
+                                                            name="store_id"
+                                                            className="form-select-custom h-8.5 w-full text-xs"
+                                                            defaultValue=""
+                                                        >
+                                                            <option value="">
                                                             -- Pilih Toko Cabang
                                                             Penugasan --
                                                         </option>
-                                                        {stores.map((s) => (
-                                                            <option
+                                                            {stores.map((s) => (
+                                                                <option
                                                                 key={s.id}
                                                                 value={s.id}
                                                             >
                                                                 [{s.code}]{' '}
                                                                 {s.name}
                                                             </option>
-                                                        ))}
-                                                    </select>
-                                                    <label className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
-                                                        <input
-                                                            type="hidden"
-                                                            name="is_pic"
-                                                            value="0"
-                                                        />
-                                                        <Checkbox
+                                                            ))}
+                                                        </RecordSelect>
+                                                        <label className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
+                                                            <Input
+                                                                type="hidden"
+                                                                name="is_pic"
+                                                                value="0"
+                                                            />
+                                                            <Checkbox
                                                             name="is_pic"
                                                             value="1"
                                                             defaultChecked
                                                         />
-                                                        <span>
+                                                            <span>
                                                             Tetapkan sebagai PIC
                                                             Utama toko cabang
                                                             ini
                                                         </span>
-                                                    </label>
-                                                </div>
-                                            )}
+                                                        </label>
+                                                    </div>
+                                                )}
 
-                                            {isInviteMode ? (
-                                                <div className="flex items-start gap-2.5 rounded-lg border border-blue-500/20 bg-blue-500/5 p-3 text-xs text-muted-foreground">
+                                                {isInviteMode ? (
+                                                    <div className="flex items-start gap-2.5 rounded-lg border border-blue-500/20 bg-blue-500/5 p-3 text-xs text-muted-foreground">
                                                     <Mail className="mt-0.5 size-4 shrink-0 text-blue-600" />
                                                     <span>
                                                         Tautan email akan
@@ -289,9 +283,9 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                         .
                                                     </span>
                                                 </div>
-                                            ) : (
-                                                <>
-                                                    <div className="space-y-1">
+                                                ) : (
+                                                    <>
+                                                        <div className="space-y-1">
                                                         <Label
                                                             htmlFor="create-password"
                                                             className="text-xs font-medium"
@@ -313,7 +307,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                         />
                                                     </div>
 
-                                                    <div className="space-y-1">
+                                                        <div className="space-y-1">
                                                         <Label
                                                             htmlFor="create-pass-confirm"
                                                             className="text-xs font-medium"
@@ -330,25 +324,26 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                         />
                                                     </div>
 
-                                                    <label className="flex items-center gap-2 pt-1 text-xs">
-                                                        <input
-                                                            type="hidden"
-                                                            name="is_active"
-                                                            value="0"
-                                                        />
-                                                        <Checkbox
+                                                        <label className="flex items-center gap-2 pt-1 text-xs">
+                                                            <Input
+                                                                type="hidden"
+                                                                name="is_active"
+                                                                value="0"
+                                                            />
+                                                            <Checkbox
                                                             name="is_active"
                                                             value="1"
                                                             defaultChecked
                                                         />
-                                                        <span>
+                                                            <span>
                                                             Akun Langsung Aktif
                                                         </span>
-                                                    </label>
-                                                </>
-                                            )}
+                                                        </label>
+                                                    </>
+                                                )}
 
-                                            <div className="flex justify-end gap-2 pt-2">
+                                            </DrawerBody>
+                                            <DrawerFooter>
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -359,9 +354,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                             false,
                                                         )
                                                     }
-                                                >
-                                                    Batal
-                                                </Button>
+                                                >Tutup</Button>
                                                 <Button
                                                     type="submit"
                                                     size="sm"
@@ -372,12 +365,12 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                         ? 'Kirim Undangan'
                                                         : 'Simpan Pengguna'}
                                                 </Button>
-                                            </div>
+                                            </DrawerFooter>
                                         </>
                                     )}
                                 </Form>
-                            </DialogContent>
-                        </Dialog>
+                            </DrawerContent>
+                        </Drawer>
                     }
                 />
 
@@ -398,55 +391,54 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                             <EmptyState
                                 icon={Users}
                                 title="Belum ada pengguna terdaftar"
-                                description="Gunakan tombol Tambah Pengguna untuk membuat akun staf baru."
                             />
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-left text-xs">
-                                    <thead>
-                                        <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                            <th className="w-12 px-3 py-2.5 text-center">
+                                <Table className="w-full border-collapse text-left text-xs">
+                                    <TableHeader>
+                                        <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                            <TableHead className="w-12 px-3 py-2.5 text-center">
                                                 #
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Nama Pengguna
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Email
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Peran / Otoritas
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Penugasan Toko Cabang
-                                            </th>
-                                            <th className="px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-center">
                                                 Status
-                                            </th>
-                                            <th className="w-16 px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="w-16 px-3 py-2.5 text-center">
                                                 Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/40">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/40">
                                         {users.data.map((user, idx) => (
-                                            <tr
+                                            <DataTableRow
                                                 key={user.id}
                                                 className="transition-colors hover:bg-muted/30"
-                                            >
-                                                <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                             onOpen={() => { setDetailMode(true); setEditingUser(user); }}>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                     {(currentPage - 1) *
                                                         perPage +
                                                         idx +
                                                         1}
-                                                </td>
-                                                <td className="px-3 py-2.5 font-semibold text-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 font-semibold text-foreground">
                                                     {user.name}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-muted-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                     {user.email}
-                                                </td>
-                                                <td className="px-3 py-2.5">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5">
                                                     <Badge
                                                         variant="outline"
                                                         className="text-[10px] font-semibold"
@@ -455,8 +447,8 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                             user.role
                                                         ] ?? user.role}
                                                     </Badge>
-                                                </td>
-                                                <td className="px-3 py-2.5">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5">
                                                     {user.stores.length ===
                                                     0 ? (
                                                         <span className="text-[11px] text-muted-foreground italic">
@@ -482,8 +474,8 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                             )}
                                                         </div>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     {user.has_pending_invitation ||
                                                     (user.invitation_token !==
                                                         null &&
@@ -510,8 +502,8 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                                 : 'Nonaktif'}
                                                         </Badge>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger
                                                             asChild
@@ -536,7 +528,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                             </DropdownMenuLabel>
                                                             {(user.has_pending_invitation ||
                                                                 user.invitation_token) && (
-                                                                <DropdownMenuItem
+                                                                    <DropdownMenuItem
                                                                     onClick={() =>
                                                                         router.post(
                                                                             `/central/users/${user.id}/resend-invitation`,
@@ -548,13 +540,10 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                                     Kirim Ulang
                                                                     Undangan
                                                                 </DropdownMenuItem>
-                                                            )}
+                                                                )}
+                                                            <DropdownMenuItem onClick={() => { setDetailMode(true); setEditingUser(user); }}>Detail Pengguna</DropdownMenuItem>
                                                             <DropdownMenuItem
-                                                                onClick={() =>
-                                                                    setEditingUser(
-                                                                        user,
-                                                                    )
-                                                                }
+                                                                onClick={() => { setDetailMode(false); setEditingUser(user); }}
                                                                 className="cursor-pointer"
                                                             >
                                                                 <Pencil className="mr-2 size-3.5" />
@@ -562,7 +551,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                             </DropdownMenuItem>
                                                             {user.role ===
                                                                 'STORE_PIC' && (
-                                                                <DropdownMenuItem
+                                                                    <DropdownMenuItem
                                                                     onClick={() =>
                                                                         setAssigningUser(
                                                                             user,
@@ -574,42 +563,29 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                                     Atur Toko
                                                                     Cabang
                                                                 </DropdownMenuItem>
-                                                            )}
+                                                                )}
                                                             {user.id !==
                                                                 auth.user
                                                                     .id && (
-                                                                <>
-                                                                    <DropdownMenuSeparator />
-                                                                    <DropdownMenuItem
-                                                                        onClick={() => {
-                                                                            if (
-                                                                                confirm(
-                                                                                    `Hapus pengguna ${user.name}? Tindakan ini tidak dapat dibatalkan.`,
-                                                                                )
-                                                                            ) {
-                                                                                router.delete(
-                                                                                    `/central/users/${user.id}`,
-                                                                                    {
-                                                                                        preserveScroll: true,
-                                                                                    },
-                                                                                );
-                                                                            }
-                                                                        }}
+                                                                    <>
+                                                                        <DropdownMenuSeparator />
+                                                                        <DropdownMenuItem
+                                                                        onClick={() => confirmAction({ title: 'Hapus Pengguna', description: `Hapus pengguna ${user.name}? Tindakan ini tidak dapat dibatalkan.`, url: `/central/users/${user.id}`, method: 'delete', confirmLabel: 'Hapus', destructive: true })}
                                                                         className="cursor-pointer text-destructive focus:text-destructive"
                                                                     >
                                                                         <Trash2 className="mr-2 size-3.5" />
                                                                         Hapus
                                                                         Pengguna
                                                                     </DropdownMenuItem>
-                                                                </>
-                                                            )}
+                                                                    </>
+                                                                )}
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </DataTableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
                         <div className="border-t border-border/40 p-3">
@@ -620,25 +596,27 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
 
                 {/* Edit User Dialog */}
                 {editingUser && (
-                    <Dialog
-                        open={!!editingUser}
-                        onOpenChange={(open) => !open && setEditingUser(null)}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle className="text-base font-semibold">
-                                    Edit Pengguna: {editingUser.name}
-                                </DialogTitle>
-                            </DialogHeader>
-                            <Form
-                                action={`/central/users/${editingUser.id}`}
-                                method="put"
-                                className="space-y-3.5 pt-2"
-                                onSuccess={() => setEditingUser(null)}
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="space-y-1">
+                    <RecordView readOnly={detailMode}>
+                        <Drawer
+                            open={!!editingUser}
+                            onOpenChange={(open) => !open && setEditingUser(null)}
+                        >
+                            <DrawerContent className="sm:max-w-2xl">
+                                <DrawerHeader>
+                                    <DrawerTitle className="text-base font-semibold">
+                                        {detailMode ? 'Detail' : 'Edit'} Pengguna: {editingUser.name}
+                                    </DrawerTitle>
+                                </DrawerHeader>
+                                <Form
+                                    action={`/central/users/${editingUser.id}`}
+                                    method="put"
+                                    className="flex min-h-0 flex-1 flex-col"
+                                    onSuccess={() => setEditingUser(null)}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <DrawerBody>
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Nama Lengkap *
                                             </Label>
@@ -651,7 +629,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                             <InputError message={errors.name} />
                                         </div>
 
-                                        <div className="space-y-1">
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Email *
                                             </Label>
@@ -667,28 +645,28 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                             />
                                         </div>
 
-                                        <div className="space-y-1">
-                                            <Label className="text-xs font-medium">
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs font-medium">
                                                 Peran / Otoritas *
                                             </Label>
-                                            <select
-                                                name="role"
-                                                defaultValue={editingUser.role}
-                                                className="form-select-custom h-8.5 w-full text-xs"
-                                            >
-                                                {roles.map((r) => (
-                                                    <option
+                                                    <RecordSelect
+                                                        name="role"
+                                                        defaultValue={editingUser.role}
+                                                        className="form-select-custom h-8.5 w-full text-xs"
+                                                    >
+                                                        {roles.map((r) => (
+                                                            <option
                                                         key={r.value}
                                                         value={r.value}
                                                     >
                                                         {r.label}
                                                     </option>
-                                                ))}
-                                            </select>
-                                            <InputError message={errors.role} />
-                                        </div>
+                                                        ))}
+                                                    </RecordSelect>
+                                                    <InputError message={errors.role} />
+                                                </div>
 
-                                        <div className="space-y-1">
+                                                {!detailMode && (<div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Kata Sandi Baru (Opsional)
                                             </Label>
@@ -698,9 +676,9 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                 placeholder="Kosongkan jika tetap"
                                                 className="h-8.5 text-xs"
                                             />
-                                        </div>
+                                        </div>)}
 
-                                        <div className="space-y-1">
+                                                {!detailMode && (<div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Konfirmasi Sandi Baru
                                             </Label>
@@ -710,26 +688,26 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                 placeholder="Ulangi sandi baru"
                                                 className="h-8.5 text-xs"
                                             />
-                                        </div>
+                                        </div>)}
 
-                                        <label className="flex items-center gap-2 pt-1 text-xs">
-                                            <input
-                                                type="hidden"
-                                                name="is_active"
-                                                value="0"
-                                            />
-                                            <Checkbox
+                                                <label className="flex items-center gap-2 pt-1 text-xs">
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_active"
+                                                        value="0"
+                                                    />
+                                                    <Checkbox
                                                 name="is_active"
                                                 value="1"
                                                 defaultChecked={
                                                     editingUser.is_active
                                                 }
                                             />
-                                            <span>Akun Aktif Bisa Login</span>
-                                        </label>
-
-                                        <div className="flex justify-end gap-2 pt-2">
-                                            <Button
+                                                    <span>Akun Aktif Bisa Login</span>
+                                                </label>
+                                            </DrawerBody>{detailMode ? <DrawerFooter><Button type="button" variant="outline" onClick={() => setEditingUser(null)}>Tutup</Button><Button type="button" onClick={() => setDetailMode(false)}>Edit Pengguna</Button>
+                                            </DrawerFooter> : (<DrawerFooter>
+                                                <Button
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
@@ -737,10 +715,8 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                 onClick={() =>
                                                     setEditingUser(null)
                                                 }
-                                            >
-                                                Batal
-                                            </Button>
-                                            <Button
+                                            >Tutup</Button>
+                                                <Button
                                                 type="submit"
                                                 size="sm"
                                                 className="h-8 text-xs font-medium"
@@ -748,43 +724,40 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                             >
                                                 Perbarui Akun
                                             </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
+                                            </DrawerFooter>)}
+                                        </>
+                                    )}
+                                </Form>
+                            </DrawerContent>
+                        </Drawer>
+                    </RecordView>
                 )}
 
                 {/* Manage Store Assignments Dialog */}
                 {assigningUser && (
-                    <Dialog
+                    <Drawer
                         open={!!assigningUser}
                         onOpenChange={(open) => !open && setAssigningUser(null)}
                     >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle className="text-base font-semibold">
+                        <DrawerContent className="sm:max-w-2xl">
+                            <DrawerHeader>
+                                <DrawerTitle className="text-base font-semibold">
                                     Penugasan Toko Cabang: {assigningUser.name}
-                                </DialogTitle>
-                                <DialogDescription className="text-xs">
-                                    Atur toko cabang yang dapat diakses oleh PIC
-                                    ini.
-                                </DialogDescription>
-                            </DialogHeader>
+                                </DrawerTitle>
 
-                            <div className="space-y-4 pt-2">
+                            </DrawerHeader>
+                            <DrawerBody><div className="space-y-4 pt-2">
                                 <div className="space-y-2">
                                     <Label className="text-xs font-semibold text-muted-foreground uppercase">
                                         Toko yang Sedang Ditugaskan:
                                     </Label>
-                                    {assigningUser.stores.length === 0 ? (
+                                    {(users.data.find((user) => user.id === assigningUser.id) ?? assigningUser).stores.length === 0 ? (
                                         <p className="text-xs text-muted-foreground italic">
                                             Belum ada penugasan.
                                         </p>
                                     ) : (
                                         <div className="space-y-1.5">
-                                            {assigningUser.stores.map((st) => (
+                                            {(users.data.find((user) => user.id === assigningUser.id) ?? assigningUser).stores.map((st) => (
                                                 <div
                                                     key={st.id}
                                                     className="flex items-center justify-between rounded-md border border-border/50 bg-muted/20 p-2 text-xs"
@@ -792,41 +765,8 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                                     <span className="font-medium text-foreground">
                                                         {st.name} ({st.code})
                                                     </span>
-                                                    <Form
-                                                        action={`/central/stores/${st.id}/users/${assigningUser.id}`}
-                                                        method="delete"
-                                                        onSuccess={() => {
-                                                            setAssigningUser(
-                                                                (prev) =>
-                                                                    prev
-                                                                        ? {
-                                                                              ...prev,
-                                                                              stores: prev.stores.filter(
-                                                                                  (
-                                                                                      s,
-                                                                                  ) =>
-                                                                                      s.id !==
-                                                                                      st.id,
-                                                                              ),
-                                                                          }
-                                                                        : null,
-                                                            );
-                                                        }}
-                                                    >
-                                                        {({ processing }) => (
-                                                            <Button
-                                                                type="submit"
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="size-6 text-red-500 hover:text-red-700"
-                                                                disabled={
-                                                                    processing
-                                                                }
-                                                            >
-                                                                <Trash2 className="size-3.5" />
-                                                            </Button>
-                                                        )}
-                                                    </Form>
+                                                    <Button type="button" variant="ghost" size="icon" aria-label={`Lepas penugasan ${st.name}`} onClick={() => confirmAction({ title: 'Lepas Penugasan', description: `Lepas penugasan ${assigningUser.name} dari ${st.name}?`, method: 'delete', url: `/central/stores/${st.id}/users/${assigningUser.id}`, confirmLabel: 'Lepas Penugasan', destructive: true })}><Trash2 className="size-3.5" /></Button>
+
                                                 </div>
                                             ))}
                                         </div>
@@ -841,7 +781,7 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                         userId={assigningUser.id}
                                         stores={stores.filter(
                                             (s) =>
-                                                !assigningUser.stores.some(
+                                                !(users.data.find((user) => user.id === assigningUser.id) ?? assigningUser).stores.some(
                                                     (as) => as.id === s.id,
                                                 ),
                                         )}
@@ -851,8 +791,13 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
                                     />
                                 </div>
                             </div>
-                        </DialogContent>
-                    </Dialog>
+                            </DrawerBody>
+                            <DrawerFooter>
+                                <DrawerClose asChild><Button type="button" variant="outline">Tutup</Button>
+                                </DrawerClose>
+                            </DrawerFooter>
+                        </DrawerContent>
+                    </Drawer>
                 )}
             </main>
         </>
@@ -887,9 +832,9 @@ function AssignmentForm({
         >
             {({ processing }) => (
                 <>
-                    <input type="hidden" name="user_id" value={userId} />
-                    <input type="hidden" name="is_pic" value="1" />
-                    <select
+                    <Input type="hidden" name="user_id" value={userId} />
+                    <Input type="hidden" name="is_pic" value="1" />
+                    <RecordSelect
                         value={storeId}
                         onChange={(e) => setStoreId(e.target.value)}
                         className="form-select-custom h-8.5 flex-1 text-xs"
@@ -901,7 +846,7 @@ function AssignmentForm({
                                 {st.name} ({st.code})
                             </option>
                         ))}
-                    </select>
+                    </RecordSelect>
                     <Button
                         type="submit"
                         size="sm"

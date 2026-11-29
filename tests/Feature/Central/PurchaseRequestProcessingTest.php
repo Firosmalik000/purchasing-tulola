@@ -13,6 +13,7 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Models\Store;
+use App\Models\StoreStock;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -240,6 +241,47 @@ class PurchaseRequestProcessingTest extends TestCase
         $this->actingAs($pic)->get(route('central.requests.index'))->assertForbidden();
     }
 
+    public function test_short_stock_blocks_even_reduced_approval_and_detail_reports_live_availability(): void
+    {
+        $admin = User::factory()->superAdmin()->create();
+        [$request, $stockLine, $specialLine] = $this->submittedRequest();
+        StoreStock::query()->update(['quantity' => 9]);
+        $this->actingAs($admin)->get(route('central.requests.show', $request))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stockChecks.0.requested', 10)
+                ->where('stockChecks.0.available', 9)
+                ->has('relatedOrders', 0));
+        $this->actingAs($admin)->post(route('central.requests.process', $request), ['items' => [
+            ['id' => $stockLine->id, 'approved_quantity' => 1],
+            ['id' => $specialLine->id, 'approved_quantity' => 1],
+        ]])->assertSessionHasErrors('stock');
+        $this->assertSame(PurchaseRequestStatus::SUBMITTED, $request->fresh()->status);
+        $this->assertNull($stockLine->fresh()->approved_quantity);
+        $this->assertDatabaseCount('purchase_orders', 0);
+        $this->assertDatabaseMissing('activity_logs', ['action' => 'purchase_request.processed']);
+    }
+
+    public function test_detail_includes_direct_and_allocated_orders_without_duplicates_or_unrelated_orders(): void
+    {
+        $admin = User::factory()->centralAdmin()->create();
+        [$request, $stockLine] = $this->submittedRequest();
+        $direct = PurchaseOrder::factory()->create(['purchase_request_id' => $request->id]);
+        $allocated = PurchaseOrder::factory()->create(['purchase_request_id' => null]);
+        foreach ([$direct, $allocated] as $order) {
+            $line = $order->items()->create([
+                'item_type' => 'STOCK', 'item_id' => $stockLine->item_id,
+                'unit_id' => $stockLine->unit_id, 'quantity' => 1,
+            ]);
+            $line->allocations()->create(['purchase_request_item_id' => $stockLine->id, 'allocated_quantity' => 1]);
+        }
+        PurchaseOrder::factory()->create();
+        $this->actingAs($admin)->get(route('central.requests.show', $request))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('relatedOrders', 2)
+                ->where('relatedOrders.0.id', $allocated->id)
+                ->where('relatedOrders.1.id', $direct->id));
+    }
+
     /** @return array{PurchaseRequest, PurchaseRequestItem, PurchaseRequestItem} */
     private function submittedRequest(string $storeCode = 'PP', string $specialName = 'Standing Flower'): array
     {
@@ -247,6 +289,8 @@ class PurchaseRequestProcessingTest extends TestCase
         $unit = Unit::create(['name' => 'Piece '.$storeCode, 'symbol' => strtolower($storeCode), 'is_active' => true]);
         $category = ItemCategory::create(['name' => 'Category '.$storeCode, 'code' => $storeCode, 'is_active' => true]);
         $item = Item::create(['sku' => $storeCode.'-001', 'name' => 'Tissue '.$storeCode, 'item_category_id' => $category->id, 'unit_id' => $unit->id, 'is_active' => true]);
+        $central = Store::centralStore() ?? Store::factory()->create(['code' => 'HO-JKT']);
+        StoreStock::create(['store_id' => $central->id, 'item_id' => $item->id, 'quantity' => 10]);
         $request = PurchaseRequest::factory()->submitted()->create([
             'number' => 'REQ/'.$storeCode.'/'.now()->format('Y/m').'/0001',
             'store_id' => $store->id,

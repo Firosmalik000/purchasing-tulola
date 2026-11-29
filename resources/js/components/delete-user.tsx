@@ -1,22 +1,23 @@
 import { Form } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    ConfirmationModal,
+    ConfirmationClose,
+    ConfirmationContent,
+    ConfirmationDescription,
+    ConfirmationFooter,
+    ConfirmationTitle,
+    ConfirmationTrigger,
+} from '@/components/common/confirmation-modal';
 import { Label } from '@/components/ui/label';
 
 export default function DeleteUser() {
+    const [deleting, setDeleting] = useState(false);
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
@@ -24,7 +25,6 @@ export default function DeleteUser() {
             <Heading
                 variant="small"
                 title="Hapus akun"
-                description="Hapus akun Anda beserta seluruh data dan aksesnya"
             />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
@@ -34,24 +34,24 @@ export default function DeleteUser() {
                     </p>
                 </div>
 
-                <Dialog>
-                    <DialogTrigger asChild>
+                <ConfirmationModal busy={deleting}>
+                    <ConfirmationTrigger asChild>
                         <Button
                             variant="destructive"
                             data-test="delete-user-button"
                         >
                             Hapus akun
                         </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>
+                    </ConfirmationTrigger>
+                    <ConfirmationContent className="gap-4 p-5">
+                        <ConfirmationTitle>
                             Apakah Anda yakin ingin menghapus akun Anda?
-                        </DialogTitle>
-                        <DialogDescription>
+                        </ConfirmationTitle>
+                        <ConfirmationDescription>
                             Setelah akun dihapus, seluruh data dan hak akses terkait
                             akan dihapus secara permanen. Masukkan kata sandi Anda untuk
                             mengonfirmasi penghapusan akun.
-                        </DialogDescription>
+                        </ConfirmationDescription>
 
                         <Form
                             {...ProfileController.destroy.form()}
@@ -59,6 +59,7 @@ export default function DeleteUser() {
                                 preserveScroll: true,
                             }}
                             onError={() => passwordInput.current?.focus()}
+                            onStart={() => setDeleting(true)} onFinish={() => setDeleting(false)}
                             resetOnSuccess
                             className="space-y-6"
                         >
@@ -83,8 +84,8 @@ export default function DeleteUser() {
                                         <InputError message={errors.password} />
                                     </div>
 
-                                    <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
+                                    <ConfirmationFooter className="gap-2">
+                                        <ConfirmationClose asChild>
                                             <Button
                                                 variant="secondary"
                                                 onClick={() =>
@@ -93,7 +94,7 @@ export default function DeleteUser() {
                                             >
                                                 Batal
                                             </Button>
-                                        </DialogClose>
+                                        </ConfirmationClose>
 
                                         <Button
                                             variant="destructive"
@@ -107,12 +108,12 @@ export default function DeleteUser() {
                                                 Hapus akun
                                             </button>
                                         </Button>
-                                    </DialogFooter>
+                                    </ConfirmationFooter>
                                 </>
                             )}
                         </Form>
-                    </DialogContent>
-                </Dialog>
+                    </ConfirmationContent>
+                </ConfirmationModal>
             </div>
         </div>
     );

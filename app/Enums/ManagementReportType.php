@@ -17,7 +17,7 @@ enum ManagementReportType: string
     public function label(): string
     {
         return match ($this) {
-            self::PURCHASING_REQUEST => 'Purchasing Request',
+            self::PURCHASING_REQUEST => 'Rekap Distribusi Purchasing',
             self::REQUEST_BY_STORE => 'Permintaan per Toko',
             self::ORDER => 'Laporan Pesanan',
             self::OUTSTANDING_ORDER => 'Pesanan Outstanding',
@@ -32,7 +32,7 @@ enum ManagementReportType: string
     public function description(): string
     {
         return match ($this) {
-            self::PURCHASING_REQUEST => 'Dokumen purchasing request dengan distribusi toko otomatis.',
+            self::PURCHASING_REQUEST => 'Rekap alokasi barang dari PO nonbatal sesuai periode dan cakupan toko.',
             self::REQUEST_BY_STORE => 'Ringkasan jumlah permintaan dan kuantitas per toko.',
             self::ORDER => 'Daftar order internal beserta kuantitas dan status.',
             self::OUTSTANDING_ORDER => 'Sisa kuantitas pesanan yang belum diterima.',

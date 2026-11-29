@@ -1,3 +1,4 @@
+import { Timeline } from '@/components/common/timeline';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -278,36 +279,11 @@ export default function StoreDashboard({
                                     Belum ada catatan penerimaan barang.
                                 </div>
                             ) : (
-                                <div className="divide-y divide-border/40">
-                                    {recentReceipts.map((rec, idx) => (
-                                        <div
-                                            key={rec.id}
-                                            className="flex items-center justify-between p-3.5 text-xs hover:bg-muted/30"
-                                        >
-                                            <div className="flex items-center gap-2.5">
-                                                <span className="w-4 font-mono text-[11px] text-muted-foreground/60">
-                                                    #{idx + 1}
-                                                </span>
-                                                <div>
-                                                    <span className="font-medium text-foreground">
-                                                        {rec.number}
-                                                    </span>
-                                                    <div className="mt-0.5 text-[11px] text-muted-foreground">
-                                                        PO:{' '}
-                                                        {rec.purchase_order
-                                                            ?.number ?? '-'}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <Badge
-                                                variant="outline"
-                                                className="text-[10px] font-semibold text-emerald-600"
-                                            >
-                                                {rec.status}
-                                            </Badge>
-                                        </div>
-                                    ))}
-                                </div>
+                                <div className="p-5"><Timeline label="Riwayat Penerimaan Paket" events={recentReceipts.map((receipt) => ({
+                                    id: receipt.id, title: receipt.number, occurred_at: receipt.received_at,
+                                    document: receipt.purchase_order?.number,
+                                    content: <Badge variant="outline">{receipt.status}</Badge>,
+                                }))} /></div>
                             )}
                         </CardContent>
                     </Card>

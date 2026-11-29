@@ -1,5 +1,6 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { usePage } from '@inertiajs/react';
+import { navigationPathMatches } from '@/lib/navigation';
 import { toUrl } from '@/lib/utils';
 
 export type IsCurrentUrlFn = (
@@ -40,23 +41,7 @@ export function useCurrentUrl(): UseCurrentUrlReturn {
         currentUrl?: string,
         startsWith: boolean = false,
     ) => {
-        const urlToCompare = currentUrl ?? currentUrlPath;
-        const urlString = toUrl(urlToCheck);
-
-        const comparePath = (path: string): boolean =>
-            startsWith ? urlToCompare.startsWith(path) : path === urlToCompare;
-
-        if (!urlString.startsWith('http')) {
-            return comparePath(urlString);
-        }
-
-        try {
-            const absoluteUrl = new URL(urlString);
-
-            return comparePath(absoluteUrl.pathname);
-        } catch {
-            return false;
-        }
+        return navigationPathMatches(toUrl(urlToCheck), currentUrl ?? currentUrlPath, startsWith);
     };
 
     const isCurrentOrParentUrl: IsCurrentOrParentUrlFn = (

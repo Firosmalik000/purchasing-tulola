@@ -8,19 +8,19 @@ type Props = {
 export function ReportDocumentInfo({ context }: Props) {
     if (Object.keys(context).length === 0) return null;
 
-    const isConsolidated = context['Order No']?.includes('Konsolidasi');
+    const isRecap = 'Cakupan Toko' in context;
 
     return (
-        <Card className="border-border/70 shadow-2xs">
-            <CardHeader className="border-b border-border/60 bg-muted/20 py-2.5 px-4">
+        <Card className="gap-0 border-border/70 py-0 shadow-2xs">
+            <CardHeader className="border-b border-border/60 bg-muted/20 px-3 py-2">
                 <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        {isConsolidated
-                            ? 'Informasi Distribusi Stok Purchasing'
+                        {isRecap
+                            ? 'Ringkasan Rekap Purchasing'
                             : 'Informasi Dokumen Purchasing'}
                     </span>
-                    {context['Order No'] && (
-                        <Badge variant="outline">{context['Order No']}</Badge>
+                    {(context['Cakupan Toko'] || context['Order No']) && (
+                        <Badge variant="outline">{context['Cakupan Toko'] || context['Order No']}</Badge>
                     )}
                 </div>
             </CardHeader>
@@ -33,11 +33,11 @@ export function ReportDocumentInfo({ context }: Props) {
                     }`}
                 >
                     {Object.entries(context).map(([label, value]) => (
-                        <div key={label} className="p-3">
+                        <div key={label} className="min-w-0 p-2.5">
                             <dt className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                                 {label}
                             </dt>
-                            <dd className="mt-1 truncate text-xs font-semibold text-foreground">
+                            <dd className="mt-1 whitespace-normal break-words text-xs font-semibold text-foreground">
                                 {value || '—'}
                             </dd>
                         </div>

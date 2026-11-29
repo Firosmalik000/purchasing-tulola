@@ -3,7 +3,7 @@
 @section('content')
     <div class="greeting">Halo, {{ $user->name }}!</div>
     
-    <p>Anda telah diundang untuk bergabung ke portal operasional <strong>Tulola Jewelry Purchasing System</strong> dengan peran <span class="badge badge-gold">{{ $user->role->label() }}</span>.</p>
+    <p>Anda telah diundang untuk bergabung ke portal operasional <strong>Tulola Purchasing System</strong> dengan peran <span class="badge badge-gold">{{ $user->role->label() }}</span>.</p>
     
     <p>Untuk mengaktifkan akun dan mulai mengakses portal, silakan klik tombol di bawah ini untuk membuat kata sandi Anda:</p>
     

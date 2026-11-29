@@ -11,10 +11,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Central\FilterPurchaseOrdersRequest;
 use App\Http\Requests\Central\UpdatePurchaseOrderRequest;
 use App\Models\PurchaseOrder;
+use App\Services\PdfDocument;
 use App\Services\PurchasingNotificationService;
+use App\Services\PurchasingTimeline;
 use App\Support\Paging;
-use Dompdf\Dompdf;
-use Dompdf\Options;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -55,7 +55,7 @@ class PurchaseOrderController extends Controller
         ]);
     }
 
-    public function show(Request $request, PurchaseOrder $purchaseOrder): Response
+    public function show(Request $request, PurchaseOrder $purchaseOrder, PurchasingTimeline $timeline): Response
     {
         Gate::authorize('view', $purchaseOrder);
         $purchaseOrder->load([
@@ -72,6 +72,7 @@ class PurchaseOrderController extends Controller
         ]);
 
         return Inertia::render('central/orders/show', [
+            'timeline' => $timeline->forOrder($purchaseOrder),
             'purchaseOrder' => $purchaseOrder,
             'canUpdate' => $request->user()->can('update', $purchaseOrder),
             'canPlace' => $request->user()->can('place', $purchaseOrder),
@@ -110,7 +111,7 @@ class PurchaseOrderController extends Controller
         Gate::authorize('view', $purchaseOrder);
         $orderData = $this->prepareOrderPrintData($purchaseOrder);
 
-        return response()->view('orders.print', [
+        return response()->view('pdf.order', [
             'order' => $orderData,
             'purchaseOrder' => $purchaseOrder,
             'print' => true,
@@ -123,23 +124,16 @@ class PurchaseOrderController extends Controller
         Gate::authorize('view', $purchaseOrder);
         $orderData = $this->prepareOrderPrintData($purchaseOrder);
 
-        $options = new Options;
-        $options->set('defaultFont', 'DejaVu Sans');
-        $options->set('isRemoteEnabled', false);
-
-        $dompdf = new Dompdf($options);
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->loadHtml(view('orders.print', [
+        $pdf = app(PdfDocument::class)->render('pdf.order', [
             'order' => $orderData,
             'purchaseOrder' => $purchaseOrder,
             'print' => false,
             'autoPrint' => false,
-        ])->render());
-        $dompdf->render();
+        ], 'portrait');
 
         $filename = 'Order-'.$purchaseOrder->number.'.pdf';
 
-        return response($dompdf->output(), 200, [
+        return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);
@@ -162,15 +156,15 @@ class PurchaseOrderController extends Controller
             'receipts.items',
         ]);
 
-        $targetStore = $purchaseOrder->purchaseRequest?->store;
-        if (! $targetStore) {
-            $firstAllocatedStore = $purchaseOrder->items
-                ->flatMap(fn ($item) => $item->allocations)
-                ->map(fn ($alloc) => $alloc->purchaseRequestItem?->purchaseRequest?->store)
-                ->filter()
-                ->first();
-            $targetStore = $firstAllocatedStore;
+        $sourceRequests = $purchaseOrder->items
+            ->flatMap(fn ($item) => $item->allocations)
+            ->map(fn ($allocation) => $allocation->purchaseRequestItem?->purchaseRequest)
+            ->filter()->unique('id');
+        if ($sourceRequests->isEmpty() && $purchaseOrder->purchaseRequest) {
+            $sourceRequests->push($purchaseOrder->purchaseRequest);
         }
+        $targetStores = $sourceRequests->map(fn ($source) => $source->store)->filter()->unique('id')->sortBy('code')->values();
+        $targetStore = $targetStores->count() === 1 ? $targetStores->first() : null;
 
         $items = $purchaseOrder->items->map(function ($item, int $index) use ($purchaseOrder) {
             $isStock = $item->item_type === PurchaseRequestItemType::STOCK;
@@ -220,19 +214,19 @@ class PurchaseOrderController extends Controller
             'status' => $purchaseOrder->status->value,
             'status_label' => $purchaseOrder->status->label(),
             'notes' => $purchaseOrder->notes,
-            'request_number' => $purchaseOrder->purchaseRequest->number ?? '—',
+            'request_number' => $sourceRequests->sortBy('number')->pluck('number')->implode(', ') ?: '—',
             'target_store' => $targetStore ? [
                 'code' => $targetStore->code,
                 'name' => $targetStore->name,
                 'address' => $targetStore->address ?? null,
             ] : null,
-            'target_store_name' => $targetStore ? "{$targetStore->code} — {$targetStore->name}" : 'Internal / Pusat',
+            'target_store_name' => $targetStores->map(fn ($store) => "{$store->code} — {$store->name}")->implode('; ') ?: 'Internal / Pusat',
             'creator_name' => $purchaseOrder->creator->name,
             'items' => $items,
             'total_items' => $totalItems,
             'total_ordered' => $totalOrdered,
             'total_received' => $totalReceived,
-            'printed_at' => now()->translatedFormat('d F Y, H:i').' WIB',
+            'printed_at' => now()->timezone('Asia/Jakarta')->format('d/m/Y H:i').' WIB',
             'printed_by' => auth()->user()->name,
         ];
     }

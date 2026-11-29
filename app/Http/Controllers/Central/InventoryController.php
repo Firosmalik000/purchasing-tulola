@@ -298,7 +298,7 @@ class InventoryController extends Controller
             statusFilter: $status,
         );
 
-        return response()->view('reports.inventory-stock', [
+        return response()->view('pdf.inventory-stock', [
             'report' => $report,
             'print' => true,
         ]);

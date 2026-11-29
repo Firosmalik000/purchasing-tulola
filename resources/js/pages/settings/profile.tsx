@@ -34,7 +34,6 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profil Pengguna"
-                    description="Perbarui nama dan alamat email akun Anda"
                 />
 
                 <Form

@@ -3,19 +3,10 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Models\ItemCategory;
 use App\Models\Store;
 use App\Models\User;
-use Dompdf\Dompdf;
-use Dompdf\Options;
 use Illuminate\Http\Response as HttpResponse;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventoryStockReportService
@@ -59,8 +50,7 @@ class InventoryStockReportService
         if ($search !== '') {
             $query->where(function ($nested) use ($search) {
                 $nested->where('sku', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%")
-                    ->orWhereHas('category', fn ($c) => $c->where('name', 'like', "%{$search}%"));
+                    ->orWhere('name', 'like', "%{$search}%");
             });
         }
 
@@ -87,7 +77,7 @@ class InventoryStockReportService
                 ? (int) $standard->min_quantity
                 : (int) ($item->min_stock ?? 0);
 
-            $targetStock = $standard && (int) $standard->standard_quantity > 0
+            $targetStock = $standard
                 ? (int) $standard->standard_quantity
                 : (int) ($item->target_stock ?? $minStock);
 
@@ -100,28 +90,24 @@ class InventoryStockReportService
                 $statusBadge = 'danger';
                 $excelBg = 'FFFEE2E2';
                 $excelFg = 'FF991B1B';
-                $countHabis++;
             } elseif ($minStock > 0 && $currentQty <= $minStock) {
                 $status = 'KRITIS';
                 $statusLabel = 'Stok Kritis';
                 $statusBadge = 'critical';
                 $excelBg = 'FFFEF3C7';
                 $excelFg = 'FF92400E';
-                $countKritis++;
             } elseif (($targetStock > 0 && $currentQty < $targetStock) || ($standardQty > 0 && $currentQty < $standardQty)) {
                 $status = 'MENIPIS';
                 $statusLabel = 'Di Bawah Standar';
                 $statusBadge = 'warning';
                 $excelBg = 'FFFEF9C3';
                 $excelFg = 'FF854D0E';
-                $countMenipis++;
             } else {
                 $status = 'AMAN';
                 $statusLabel = 'Stok Aman';
                 $statusBadge = 'success';
                 $excelBg = 'FFDCFCE7';
                 $excelFg = 'FF166534';
-                $countAman++;
             }
 
             if ($statusFilter !== null && $statusFilter !== '') {
@@ -138,6 +124,12 @@ class InventoryStockReportService
                 }
             }
 
+            match ($status) {
+                'HABIS' => $countHabis++,
+                'KRITIS' => $countKritis++,
+                'MENIPIS' => $countMenipis++,
+                default => $countAman++,
+            };
             $totalPhysicalQty += $currentQty;
             $totalValuation += $itemTotalValue;
 
@@ -163,14 +155,15 @@ class InventoryStockReportService
             ];
         }
 
-        $now = now();
+        $now = now()->timezone('Asia/Jakarta');
+        $category = $categoryId !== null ? ItemCategory::query()->find($categoryId) : null;
         $storeCode = $centralStore ? $centralStore->code : 'HO-JKT';
         $storeName = $centralStore ? $centralStore->name : 'Gudang Pusat (Head Office Jakarta)';
         $actorName = $actor ? $actor->name : 'Staff Inventory';
 
         return [
             'title' => 'Laporan Data Stok Fisik & Valuasi Aset',
-            'subtitle' => 'Inventaris Gudang Pusat · Tulola Jewelry',
+            'subtitle' => 'Inventaris Gudang Pusat · Tulola',
             'store' => [
                 'id' => $centralStore?->id,
                 'code' => $storeCode,
@@ -180,6 +173,19 @@ class InventoryStockReportService
             'generated_date' => $now->format('d F Y'),
             'generated_by' => $actorName,
             'search_query' => $search,
+            'context' => [
+                'Lokasi' => $storeCode.' — '.$storeName,
+                'Kategori Barang' => $category ? $category->code.' — '.$category->name : 'Semua Kategori',
+                'Status Barang' => match (strtolower((string) $statusFilter)) {
+                    'habis' => 'Stok Habis',
+                    'kritis' => 'Stok Kritis / Habis',
+                    'restock', 'menipis' => 'Perlu Restock',
+                    'aman' => 'Stok Aman',
+                    'inactive' => 'Nonaktif',
+                    default => 'Aktif',
+                },
+                'Pencarian' => $search !== '' ? $search : 'Semua Barang',
+            ],
             'summary' => [
                 'total_items' => count($rows),
                 'total_physical_qty' => $totalPhysicalQty,
@@ -205,18 +211,9 @@ class InventoryStockReportService
      */
     public function downloadPdf(array $report): HttpResponse
     {
-        $options = new Options;
-        $options->set('defaultFont', 'DejaVu Sans');
-        $options->set('isRemoteEnabled', false);
-
-        $dompdf = new Dompdf($options);
-        $dompdf->setPaper('A4', 'landscape');
-        $dompdf->loadHtml(view('reports.inventory-stock', ['report' => $report, 'print' => false])->render());
-        $dompdf->render();
-
         $filename = 'laporan-stok-tulola-'.now()->format('Ymd-His').'.pdf';
 
-        return response($dompdf->output(), 200, [
+        return response(app(PdfDocument::class)->render('pdf.inventory-stock', ['report' => $report]), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
@@ -229,185 +226,35 @@ class InventoryStockReportService
      */
     public function downloadExcel(array $report): StreamedResponse
     {
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Data Stok Terbaru');
-
-        // Brand Banner Header
-        $sheet->setCellValue('A1', 'TULOLA JEWELRY');
-        $sheet->mergeCells('A1:L1');
-        $sheet->getStyle('A1:L1')->getFont()->setBold(true)->setSize(16)->getColor()->setARGB('FFFFFFFF');
-        $sheet->getStyle('A1:L1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF4C1D95');
-        $sheet->getStyle('A1:L1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
-        $sheet->getRowDimension(1)->setRowHeight(32);
-
-        $sheet->setCellValue('A2', 'LAPORAN DATA STOK FISIK TERBARU & ESTIMASI VALUASI ASET');
-        $sheet->mergeCells('A2:L2');
-        $sheet->getStyle('A2:L2')->getFont()->setBold(true)->setSize(11)->getColor()->setARGB('FFFFFFFF');
-        $sheet->getStyle('A2:L2')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF312E81');
-        $sheet->getStyle('A2:L2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
-        $sheet->getRowDimension(2)->setRowHeight(24);
-
-        // Metadata Block
-        $storeName = $report['store']['name'].' ('.$report['store']['code'].')';
-        $sheet->setCellValue('A4', 'Lokasi Gudang');
-        $sheet->setCellValue('B4', ': '.$storeName);
-        $sheet->setCellValue('A5', 'Waktu Cetak');
-        $sheet->setCellValue('B5', ': '.$report['generated_at']);
-        $sheet->setCellValue('A6', 'Dicetak Oleh');
-        $sheet->setCellValue('B6', ': '.$report['generated_by'].($report['search_query'] ? ' · Filter: "'.$report['search_query'].'"' : ''));
-
-        $sheet->getStyle('A4:A6')->getFont()->setBold(true)->setSize(9)->getColor()->setARGB('FF4B5563');
-        $sheet->getStyle('B4:B6')->getFont()->setSize(9)->getColor()->setARGB('FF111827');
-
-        // KPI Summary Box in Excel (Columns I to L)
-        $sheet->setCellValue('I4', 'Total SKU');
-        $sheet->setCellValue('J4', (int) $report['summary']['total_items'].' Item');
-        $sheet->setCellValue('K4', 'Stok Aman');
-        $sheet->setCellValue('L4', (int) $report['summary']['count_aman'].' Item');
-
-        $sheet->setCellValue('I5', 'Total Fisik');
-        $sheet->setCellValue('J5', number_format((int) $report['summary']['total_physical_qty'], 0, ',', '.').' Unit');
-        $sheet->setCellValue('K5', 'Di Bawah Standar');
-        $sheet->setCellValue('L5', (int) $report['summary']['count_menipis'].' Item');
-
-        $sheet->setCellValue('I6', 'Total Valuasi');
-        $sheet->setCellValue('J6', 'Rp '.number_format((int) $report['summary']['total_valuation'], 0, ',', '.'));
-        $sheet->setCellValue('K6', 'Kritis / Habis');
-        $sheet->setCellValue('L6', ((int) $report['summary']['count_kritis'] + (int) $report['summary']['count_habis']).' Item');
-
-        $sheet->getStyle('I4:I6')->getFont()->setBold(true)->setSize(9)->getColor()->setARGB('FF4B5563');
-        $sheet->getStyle('K4:K6')->getFont()->setBold(true)->setSize(9)->getColor()->setARGB('FF4B5563');
-        $sheet->getStyle('J4:J6')->getFont()->setBold(true)->setSize(9)->getColor()->setARGB('FF1F2937');
-        $sheet->getStyle('L4:L6')->getFont()->setBold(true)->setSize(9)->getColor()->setARGB('FFDC2626');
-
-        $sheet->getStyle('I4:L6')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF8FAFC');
-        $sheet->getStyle('I4:L6')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFE2E8F0');
-
-        // Table Header (Row 8)
-        $headers = [
-            'A8' => ['No', Alignment::HORIZONTAL_CENTER],
-            'B8' => ['SKU Barang', Alignment::HORIZONTAL_CENTER],
-            'C8' => ['Nama Barang', Alignment::HORIZONTAL_LEFT],
-            'D8' => ['Kategori', Alignment::HORIZONTAL_LEFT],
-            'E8' => ['Satuan', Alignment::HORIZONTAL_CENTER],
-            'F8' => ['Stok Fisik', Alignment::HORIZONTAL_RIGHT],
-            'G8' => ['Min. Stok', Alignment::HORIZONTAL_RIGHT],
-            'H8' => ['Target Stok', Alignment::HORIZONTAL_RIGHT],
-            'I8' => ['Standar Toko', Alignment::HORIZONTAL_RIGHT],
-            'J8' => ['Harga Pokok (HPP)', Alignment::HORIZONTAL_RIGHT],
-            'K8' => ['Total Valuasi Aset', Alignment::HORIZONTAL_RIGHT],
-            'L8' => ['Status Stok', Alignment::HORIZONTAL_CENTER],
+        $columns = [
+            ['key' => 'no', 'label' => 'No', 'format' => 'integer', 'align' => 'center'],
+            ['key' => 'sku', 'label' => 'SKU', 'format' => 'text', 'align' => 'left'],
+            ['key' => 'name', 'label' => 'Nama Barang', 'format' => 'text', 'align' => 'left'],
+            ['key' => 'category_name', 'label' => 'Kategori', 'format' => 'text', 'align' => 'left'],
+            ['key' => 'unit_symbol', 'label' => 'Satuan', 'format' => 'text', 'align' => 'center', 'width' => 10],
+            ['key' => 'current_quantity', 'label' => 'Stok Fisik', 'format' => 'quantity', 'align' => 'right'],
+            ['key' => 'min_stock', 'label' => 'Min', 'format' => 'quantity', 'align' => 'right', 'width' => 10],
+            ['key' => 'target_stock', 'label' => 'Target', 'format' => 'quantity', 'align' => 'right', 'width' => 10],
+            ['key' => 'standard_quantity', 'label' => 'Standar Toko', 'format' => 'quantity', 'align' => 'right'],
+            ['key' => 'unit_cost', 'label' => 'HPP', 'format' => 'currency', 'align' => 'right'],
+            ['key' => 'total_value', 'label' => 'Total Valuasi', 'format' => 'currency', 'align' => 'right'],
+            ['key' => 'status_label', 'label' => 'Status', 'format' => 'text', 'align' => 'left'],
         ];
+        $summary = $report['summary'];
+        $document = array_merge($report, [
+            'sheet_name' => 'Stok Inventory',
+            'columns' => $columns,
+            'summary' => [
+                ['label' => 'Total SKU Barang', 'value' => $summary['total_items'], 'format' => 'integer'],
+                ['label' => 'Total Stok Fisik', 'value' => $summary['total_physical_qty'], 'format' => 'quantity'],
+                ['label' => 'Total Valuasi', 'value' => $summary['total_valuation'], 'format' => 'currency'],
+                ['label' => 'Stok Aman', 'value' => $summary['count_aman'], 'format' => 'integer'],
+                ['label' => 'Di Bawah Standar', 'value' => $summary['count_menipis'], 'format' => 'integer'],
+                ['label' => 'Stok Kritis / Habis', 'value' => $summary['count_kritis'] + $summary['count_habis'], 'format' => 'integer'],
+            ],
+        ]);
 
-        foreach ($headers as $cell => [$label, $alignment]) {
-            $sheet->setCellValue($cell, $label);
-            $sheet->getStyle($cell)->getAlignment()->setHorizontal($alignment)->setVertical(Alignment::VERTICAL_CENTER);
-        }
-
-        $sheet->getStyle('A8:L8')->getFont()->setBold(true)->setSize(9)->getColor()->setARGB('FFFFFFFF');
-        $sheet->getStyle('A8:L8')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF312E81');
-        $sheet->getRowDimension(8)->setRowHeight(26);
-
-        // Data Rows starting at Row 9
-        $startRow = 9;
-        $currentRow = $startRow;
-
-        foreach ($report['rows'] as $row) {
-            $sheet->setCellValueExplicit('A'.$currentRow, (string) $row['no'], DataType::TYPE_NUMERIC);
-            $sheet->setCellValueExplicit('B'.$currentRow, (string) $row['sku'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('C'.$currentRow, (string) $row['name'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('D'.$currentRow, (string) $row['category_name'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('E'.$currentRow, (string) $row['unit_symbol'], DataType::TYPE_STRING);
-
-            $sheet->setCellValue('F'.$currentRow, (int) $row['current_quantity']);
-            $sheet->setCellValue('G'.$currentRow, (int) $row['min_stock']);
-            $sheet->setCellValue('H'.$currentRow, (int) $row['target_stock']);
-            $sheet->setCellValue('I'.$currentRow, (int) $row['standard_quantity']);
-            $sheet->setCellValue('J'.$currentRow, (int) $row['unit_cost']);
-            $sheet->setCellValue('K'.$currentRow, "=F{$currentRow}*J{$currentRow}");
-
-            $sheet->setCellValueExplicit('L'.$currentRow, (string) $row['status_label'], DataType::TYPE_STRING);
-
-            // Number Formats
-            $sheet->getStyle('F'.$currentRow.':I'.$currentRow)->getNumberFormat()->setFormatCode('#,##0');
-            $sheet->getStyle('J'.$currentRow.':K'.$currentRow)->getNumberFormat()->setFormatCode('[$Rp-id-ID] #,##0');
-
-            // Alignments
-            $sheet->getStyle('A'.$currentRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle('B'.$currentRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle('C'.$currentRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-            $sheet->getStyle('D'.$currentRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-            $sheet->getStyle('E'.$currentRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle('F'.$currentRow.':K'.$currentRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $sheet->getStyle('L'.$currentRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-
-            // Alternating zebra striping
-            $rowBg = ($currentRow % 2 === 0) ? 'FFF8FAFC' : 'FFFFFFFF';
-            $sheet->getStyle("A{$currentRow}:K{$currentRow}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB($rowBg);
-
-            // Status Badge Column Fill & Color
-            $sheet->getStyle('L'.$currentRow)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB($row['excel_bg']);
-            $sheet->getStyle('L'.$currentRow)->getFont()->setBold(true)->setSize(8)->getColor()->setARGB($row['excel_fg']);
-
-            $sheet->getRowDimension($currentRow)->setRowHeight(20);
-            $currentRow++;
-        }
-
-        $lastDataRow = max($currentRow - 1, $startRow);
-
-        // Grand Total Row
-        $sheet->setCellValue('A'.$currentRow, 'TOTAL KESELURUHAN');
-        $sheet->mergeCells("A{$currentRow}:E{$currentRow}");
-        $sheet->getStyle("A{$currentRow}:E{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-
-        $sheet->setCellValue('F'.$currentRow, "=SUM(F{$startRow}:F{$lastDataRow})");
-        $sheet->setCellValue('G'.$currentRow, '-');
-        $sheet->setCellValue('H'.$currentRow, '-');
-        $sheet->setCellValue('I'.$currentRow, '-');
-        $sheet->setCellValue('J'.$currentRow, '-');
-        $sheet->setCellValue('K'.$currentRow, "=SUM(K{$startRow}:K{$lastDataRow})");
-        $sheet->setCellValue('L'.$currentRow, count($report['rows']).' SKU');
-
-        $sheet->getStyle("F{$currentRow}")->getNumberFormat()->setFormatCode('#,##0');
-        $sheet->getStyle("K{$currentRow}")->getNumberFormat()->setFormatCode('[$Rp-id-ID] #,##0');
-        $sheet->getStyle("A{$currentRow}:L{$currentRow}")->getFont()->setBold(true)->setSize(9);
-        $sheet->getStyle("A{$currentRow}:L{$currentRow}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFEEF2FF');
-        $sheet->getStyle("F{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-        $sheet->getStyle("G{$currentRow}:J{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("K{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-        $sheet->getStyle("L{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getRowDimension($currentRow)->setRowHeight(24);
-
-        // Accounting borders for total row
-        $sheet->getStyle("A{$currentRow}:L{$currentRow}")->getBorders()->getTop()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FF312E81');
-        $sheet->getStyle("A{$currentRow}:L{$currentRow}")->getBorders()->getBottom()->setBorderStyle(Border::BORDER_DOUBLE)->getColor()->setARGB('FF312E81');
-
-        // General borders for data table
-        $sheet->getStyle("A8:L{$lastDataRow}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFE5E7EB');
-
-        // AutoFilter & Freeze Panes
-        $sheet->setAutoFilter("A8:L{$lastDataRow}");
-        $sheet->freezePane('A9');
-
-        // Column Auto-sizing with safety minimums
-        foreach (range(1, 12) as $colIdx) {
-            $colLetter = Coordinate::stringFromColumnIndex($colIdx);
-            $sheet->getColumnDimension($colLetter)->setAutoSize(true);
-        }
-
-        // Page setup for printing
-        $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
-        $sheet->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4);
-        $sheet->setShowGridLines(true);
-        $sheet->setSelectedCell('A1');
-
-        $filename = 'laporan-stok-tulola-'.now()->format('Ymd-His').'.xlsx';
-
-        return response()->streamDownload(function () use ($spreadsheet): void {
-            (new Xlsx($spreadsheet))->save('php://output');
-            $spreadsheet->disconnectWorksheets();
-        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+        return app(ExcelDocument::class)->download($document, 'laporan-stok-tulola-'.now()->format('Ymd-His').'.xlsx');
     }
 
     /**

@@ -32,7 +32,6 @@ export default function Security(props: Props) {
                 <Heading
                     variant="small"
                     title="Perbarui Kata Sandi"
-                    description="Pastikan akun Anda menggunakan kata sandi yang kuat dan aman"
                 />
 
                 <Form

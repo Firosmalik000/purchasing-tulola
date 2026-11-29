@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $subject ?? 'Tulola Jewelry Purchasing' }}</title>
+    <title>{{ $subject ?? 'Tulola Purchasing' }}</title>
     <style>
         body {
             margin: 0;
@@ -175,7 +175,7 @@
                 @yield('content')
             </div>
             <div class="footer">
-                <p style="margin: 0 0 6px 0;">Email ini dikirim otomatis oleh Sistem Purchasing <strong>Tulola Jewelry (PT. Napak Tilas Seni)</strong>.</p>
+                <p style="margin: 0 0 6px 0;">Email ini dikirim otomatis oleh Sistem Purchasing <strong>Tulola (PT. Napak Tilas Seni)</strong>.</p>
                 <p style="margin: 0;">Harap tidak membalas email ini secara langsung. Butuh bantuan? Hubungi tim purchasing pusat.</p>
             </div>
         </div>

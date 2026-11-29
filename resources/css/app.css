@@ -1,8 +1,9 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 
 @import 'tw-animate-css';
 
 @source '../views';
+@source '../js';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @custom-variant dark (&:is(.dark *));
@@ -107,7 +108,7 @@
     --popover: oklch(0.15 0.028 260);
     --popover-foreground: oklch(0.98 0.005 240);
     --primary: oklch(0.62 0.22 255);
-    --primary-foreground: oklch(1 0 0);
+    --primary-foreground: oklch(0.12 0.025 260);
     --secondary: oklch(0.22 0.03 260);
     --secondary-foreground: oklch(0.96 0.01 240);
     --muted: oklch(0.2 0.02 260);
@@ -127,7 +128,7 @@
     --sidebar: oklch(0.135 0.025 260);
     --sidebar-foreground: oklch(0.92 0.01 245);
     --sidebar-primary: oklch(0.62 0.22 255);
-    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-primary-foreground: oklch(0.12 0.025 260);
     --sidebar-accent: oklch(0.22 0.035 255);
     --sidebar-accent-foreground: oklch(1 0 0);
     --sidebar-border: oklch(0.22 0.02 260);

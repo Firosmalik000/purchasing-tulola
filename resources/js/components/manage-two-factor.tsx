@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/components/common/confirmation-modal';
 import { Form } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ export type Props = {
 };
 
 export default function ManageTwoFactor(props: Props) {
+    const confirmAction = useConfirmation();
     const requiresConfirmation = props.requiresConfirmation ?? false;
     const twoFactorEnabled = props.twoFactorEnabled ?? false;
 
@@ -49,7 +51,6 @@ export default function ManageTwoFactor(props: Props) {
             <Heading
                 variant="small"
                 title="Two-factor authentication"
-                description="Manage your two-factor authentication settings"
             />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
@@ -60,7 +61,7 @@ export default function ManageTwoFactor(props: Props) {
                     </p>
 
                     <div className="relative inline">
-                        <Form {...disable.form()}>
+                        <Form {...disable.form()} onBefore={() => { confirmAction({ title: 'Nonaktifkan 2FA?', description: 'Akun tidak lagi meminta kode authenticator saat masuk.', method: 'delete', url: disable.url(), confirmLabel: 'Nonaktifkan 2FA', destructive: true }); return false; }}>
                             {({ processing }) => (
                                 <Button
                                     variant="destructive"

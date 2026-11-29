@@ -1,3 +1,7 @@
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { router } from '@inertiajs/react';
+import { DataTableRow } from '@/components/common/data-table-row';
 import { Form, Head, Link } from '@inertiajs/react';
 import { Eye, MoreHorizontal, Search, ShoppingCart } from 'lucide-react';
 import { OrderStatusBadge } from '@/components/common/order-status-badge';
@@ -8,7 +12,6 @@ import {
 } from '@/components/common/pagination-links';
 import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
-import { DateInput } from '@/components/ui/date-input';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     DropdownMenu,
@@ -76,7 +79,7 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                         <Form
                             action="/central/orders"
                             method="get"
-                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-[1fr_160px_135px_135px_auto]"
+                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-[1fr_160px_240px_auto]"
                         >
                             <div className="relative">
                                 <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
@@ -102,24 +105,7 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                                     ))}
                                 </select>
                             </div>
-                            <div>
-                                <DateInput
-                                    name="date_from"
-                                    defaultValue={filters.date_from}
-                                    className="h-8.5 text-xs"
-                                    aria-label="Tanggal mulai"
-                                    title="Tanggal mulai"
-                                />
-                            </div>
-                            <div>
-                                <DateInput
-                                    name="date_to"
-                                    defaultValue={filters.date_to}
-                                    className="h-8.5 text-xs"
-                                    aria-label="Tanggal akhir"
-                                    title="Tanggal akhir"
-                                />
-                            </div>
+                            <DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} />
                             <div className="flex items-center gap-2 sm:col-span-2 md:col-span-1">
                                 <Button
                                     size="sm"
@@ -157,44 +143,44 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                 ) : (
                     <Card className="overflow-hidden border-border/70 shadow-2xs">
                         <div className="overflow-x-auto">
-                            <table className="w-full border-collapse text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                        <th className="w-12 px-3 py-2.5 text-center">
+                            <Table className="w-full border-collapse text-left text-xs">
+                                <TableHeader>
+                                    <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                        <TableHead className="w-12 px-3 py-2.5 text-center">
                                             #
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Nomor Order
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Request / Toko
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Tanggal Order
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Item
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Status
-                                        </th>
-                                        <th className="w-16 px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="w-16 px-3 py-2.5 text-center">
                                             Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/40">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-border/40">
                                     {orders.data.map((order, idx) => (
-                                        <tr
+                                        <DataTableRow
                                             key={order.id}
                                             className="transition-colors hover:bg-muted/30"
-                                        >
-                                            <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                         onOpen={() => router.get(`/central/orders/${order.id}`)}>
+                                            <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                 {(currentPage - 1) * perPage +
                                                     idx +
                                                     1}
-                                            </td>
-                                            <td className="px-3 py-2.5">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5">
                                                 <Link
                                                     href={`/central/orders/${order.id}`}
                                                     className="font-mono font-bold text-foreground hover:text-primary hover:underline"
@@ -204,8 +190,8 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                                                 <div className="mt-0.5 text-[11px] text-muted-foreground">
                                                     Oleh: {order.creator.name}
                                                 </div>
-                                            </td>
-                                            <td className="px-3 py-2.5">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5">
                                                 <div className="font-mono font-semibold">
                                                     {order.purchase_request
                                                         ?.number ?? 'Data lama'}
@@ -215,8 +201,8 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                                                         ? `${order.purchase_request.store.code} — ${order.purchase_request.store.name}`
                                                         : 'Tanpa request langsung'}
                                                 </div>
-                                            </td>
-                                            <td className="px-3 py-2.5 text-muted-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                 {new Date(
                                                     order.order_date,
                                                 ).toLocaleDateString('id-ID', {
@@ -224,16 +210,16 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                                                     month: 'short',
                                                     year: 'numeric',
                                                 })}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center font-mono font-semibold">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center font-mono font-semibold">
                                                 {order.items_count}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center">
                                                 <OrderStatusBadge
                                                     status={order.status}
                                                 />
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger
                                                         asChild
@@ -269,11 +255,11 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </DataTableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={orders} />

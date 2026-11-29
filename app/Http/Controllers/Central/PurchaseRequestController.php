@@ -11,8 +11,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Central\FilterPurchaseRequestsRequest;
 use App\Http\Requests\Central\ProcessPurchaseRequestRequest;
 use App\Http\Requests\Central\RejectPurchaseRequestRequest;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Store;
+use App\Services\CentralStockAvailability;
+use App\Services\PurchasingTimeline;
 use App\Support\Paging;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +57,7 @@ class PurchaseRequestController extends Controller
         ]);
     }
 
-    public function show(Request $request, PurchaseRequest $purchaseRequest): Response
+    public function show(Request $request, PurchaseRequest $purchaseRequest, CentralStockAvailability $availability, PurchasingTimeline $timeline): Response
     {
         Gate::authorize('view', $purchaseRequest);
         $purchaseRequest->load([
@@ -63,6 +66,7 @@ class PurchaseRequestController extends Controller
             'items.item:id,sku,name',
             'items.unit:id,name,symbol',
             'statusHistories' => fn ($query) => $query
+                ->orderBy('created_at')->orderBy('id')
                 ->whereNotIn('to_status', ['ORDERED', 'COMPLETED'])
                 ->where(fn ($history) => $history
                     ->where('notes', '!=', 'Order internal dibatalkan.')
@@ -70,9 +74,29 @@ class PurchaseRequestController extends Controller
             'statusHistories.changer:id,name',
         ]);
 
+        $stockLines = $purchaseRequest->items->where('type', PurchaseRequestItemType::STOCK);
+        $central = Store::centralStore();
+        $available = $central ? $availability->available($central, $stockLines->pluck('item_id')->all(), excludeRequestId: $purchaseRequest->id) : [];
+        $stockChecks = $stockLines->groupBy('item_id')->map(function ($lines, $itemId) use ($available) {
+            return [
+                'item_id' => (int) $itemId,
+                'name' => $lines->first()->item->name ?? 'Barang tidak tersedia',
+                'requested' => (int) $lines->sum('requested_quantity'),
+                'available' => $available[$itemId] ?? 0,
+            ];
+        })->values();
+        $relatedOrders = PurchaseOrder::query()
+            ->where(fn ($query) => $query->where('purchase_request_id', $purchaseRequest->id)
+                ->orWhereHas('items.allocations.purchaseRequestItem', fn ($query) => $query->where('purchase_request_id', $purchaseRequest->id)))
+            ->orderByDesc('id')->get(['id', 'number'])
+            ->filter(fn (PurchaseOrder $order) => $request->user()->can('view', $order))->values();
+
         return Inertia::render('central/requests/show', [
+            'timeline' => $timeline->forRequest($purchaseRequest),
             'purchaseRequest' => $purchaseRequest,
             'canProcess' => $request->user()->can('process', $purchaseRequest),
+            'stockChecks' => $stockChecks,
+            'relatedOrders' => $relatedOrders,
             'canReject' => $request->user()->can('reject', $purchaseRequest),
         ]);
     }

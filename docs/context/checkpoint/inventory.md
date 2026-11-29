@@ -11,6 +11,124 @@ UI: `resources/js/pages/central/inventory/` dan `resources/js/pages/store/invent
 
 ## Implemented current-source capability
 
+### Current working-tree reconciliation — 2026-11-29
+
+- Gate koreksi nama: composer ci:check exit 0; 217 feature / 2883 assertions dan
+  63 frontend / 245 assertions lulus, TypeScript/Pint lulus, PHPStan 0 error.
+  Build lulus (2379 modul / 7,10 detik). Pencarian branding, validator strict,
+  tautan lokal dan git diff --check lulus; tidak ada email nyata dikirim.
+
+
+- Koreksi nama dari pemilik: identitas dokumen PDF/Excel/CSV dan undangan email
+  cukup Tulola/TULOLA; nama badan usaha tetap PT. Napak Tilas Seni. Placeholder
+  email memakai contoh.com. Tidak ada alamat akun operasional yang diubah.
+
+- Gate Excel final: `composer ci:check` exit 0; 217 feature / 2883 assertions,
+  63 frontend / 245 assertions lulus tanpa gagal/skip; TypeScript/Pint lulus,
+  PHPStan 0 error. `bun run build` exit 0: 2379 modul / 7,29 detik.
+- Tiga checkpoint strict, tautan lokal, whitespace dan review diff lulus.
+- Empat belas fixture XLSX dirender dan XML cetaknya diperiksa; nama panjang,
+  nol baris, valuasi dan kontrak filter tercakup. [Bukti Excel](../../excel-audit.md).
+
+- Excel inventory memakai total_value authoritative seperti PDF, total kosong nol tanpa circular reference, kategori/status serta pengesahan tercantum. Format/cetak mengikuti ExcelDocument bersama. Lihat [hasil Excel](../../excel-audit.md).
+
+
+- Gate pemindahan final: composer ci:check exit 0; 214 feature / 2817 assertions,
+  63 frontend / 245 assertions lulus tanpa gagal/skip, TypeScript/Pint lulus dan
+  PHPStan 0 error. Build exit 0: 2379 modul / 9,26 detik.
+
+- Seluruh template Blade PDF/cetak dipusatkan ke `resources/views/pdf/`:
+  layout, header, footer, context, management, inventory-stock dan order.
+  Seluruh keluaran PDF tetap melalui `app/Services/PdfDocument.php`; referensi
+  view controller/service dan assertion test disesuaikan. Layout/data tetap.
+  Verifikasi pemindahan pada [hasil PDF](../../pdf-audit.md).
+
+- Gate PDF final: composer ci:check exit 0; 214 feature / 2817 assertions dan
+  63 frontend / 245 assertions lulus, TypeScript/Pint lulus, PHPStan 0 error.
+  Build lulus (2379 modul / 7,47 detik). 17 sampel PDF diperiksa header/footer
+  per halaman serta layout kosong/panjang; QA operator/printer belum dilakukan.
+  Bukti dan batas pada [hasil PDF](../../pdf-audit.md).
+
+- KPI ekspor inventory kini dihitung setelah filter; pencarian SKU/nama dan standar toko nol mengikuti layar. Kategori/status tampil pada konteks, kolom Standar Toko tersedia dan PDF memakai header/footer bersama. Lihat [hasil PDF](../../pdf-audit.md).
+
+- Filter rentang riwayat mutasi pusat memakai DateRangePicker bersama. Hidden
+  date_from/date_to tetap digunakan FormData handler dan dipertahankan saat pindah
+  tab/filter/ekspor; jenis mutasi, query pagination dan backend tidak berubah.
+- Gate date range: composer ci:check exit 0, 210 feature / 2751 assertions,
+  63 frontend / 245 assertions lulus tanpa gagal/skip; TypeScript/Pint lulus,
+  PHPStan 0 error. Bukti dan batas QA pada
+  [filter date range](../../development.md#filter-date-range--2026-11-29).
+- Gate final timeline: composer ci:check exit 0; 210 feature / 2751 assertions,
+  59 frontend / 229 assertions lulus tanpa gagal/skip; TypeScript/Pint lulus,
+  PHPStan 0 error. Build 2377 modul / 7.30 detik lulus. Checkpoint strict,
+  62 tautan lokal dan git diff --check lulus.
+- Tab Riwayat Transaksi Stok kini timeline, mempertahankan waktu, tipe, jumlah,
+  item/SKU, supplier, alasan, aktor, referensi/batch, filter serta pagination server.
+  Detail Transaksi tetap membuka drawer rincian saldo/biaya. QA Chrome mobile 375 px:
+  20 event halaman aktif, scrollWidth=clientWidth 278 px; klik detail membuka saldo
+  sebelum/perubahan/akhir. Tidak ada mutasi aplikasi pada tugas ini.
+- Bukti pemeriksaan dan batas QA pada
+  [timeline riwayat operasional](../../development.md#timeline-riwayat-operasional--2026-11-29).
+- Helper penjelas alarm/target stok yang mengulang label dihapus. Nilai
+  minimum/standar, validasi, warning kekurangan stok dan identitas item tetap.
+  Penerimaan menggunakan modal konfirmasi global sebelum submit; perhitungan
+  reservasi/mutasi tidak diubah dan tetap diuji pada suite backend.
+- Gate final modal global: composer ci:check exit 0; 207 feature / 2720 assertions,
+  55 frontend / 206 assertions lulus tanpa gagal/skip; TypeScript/Pint lulus,
+  PHPStan 0 error. Build 2375 modul / 7.59 detik lulus. Bukti dan batas QA pada
+  [modal konfirmasi global](../../development.md#modal-konfirmasi-global--2026-11-29).
+- Drawer inventory mengikuti footer bersama: Tutup di kiri, simpan di kanan,
+  tombol membungkus baris saat sempit. QA tambah stok kolektif pada 320 px lulus
+  (scrollWidth footer sama dengan clientWidth); dibuka/ditutup tanpa simpan.
+  Drawer saldo/standar/riwayat memakai primitive yang sama; belum semuanya dibuka
+  ulang di browser. Ekspor toolbar di luar drawer tetap pada tempatnya.
+- Verifikasi footer global: composer ci:check exit 0, 207 feature / 2720 assertions,
+  52 frontend / 199 assertions, tanpa gagal/skip; TypeScript/Pint lulus, PHPStan
+  0 error. Build 2374 modul / 7.83 detik lulus. Bukti dan batas QA pada
+  [footer drawer global](../../development.md#footer-drawer-global--2026-11-29).
+- Gate final drawer PR: composer ci:check exit 0, 207 feature test / 2720
+  assertions dan 48 frontend test / 188 assertions lulus tanpa gagal/skip;
+  TypeScript/Pint lulus, PHPStan 0 error. Build lulus (2373 modul / 11.08 detik).
+  Checkpoint purchasing/inventory strict, 34 tautan lokal dan git diff --check lulus.
+- Approval PR kini membandingkan stok tersedia pusat dengan total jumlah diminta
+  per barang, bukan jumlah kirim pilihan reviewer. Satu kekurangan memblokir seluruh
+  approval; cadangan PR sendiri dikecualikan, cadangan PR/order lain tetap dihormati.
+  Pusat/saldo hilang dianggap nol. Perhitungan reservasi, valuasi dan receipt tetap.
+  Keputusan pengguna dan bukti ada pada [checkpoint purchasing](purchasing.md)
+  serta [verifikasi drawer PR](../../development.md#drawer-pr-timeline-stok-dan-order--2026-11-29).
+- Gate akhir audit lulus: composer ci:check mencakup 203 feature test /
+  2683 assertions, 48 frontend test / 188 assertions, TypeScript/Pint lulus dan
+  PHPStan 0 error. bun run build lulus (2373 modul, 16.47 detik). Tidak ada test
+  gagal/skip pada run akhir. Empat checkpoint strict dan git diff --check lulus.
+- Audit lintas menu dilanjutkan dan seluruh temuan yang direproduksi diperbaiki:
+  navigasi asal drawer bank, filter/alokasi laporan, metadata/dua paginator, rekap
+  bank, pilihan lintas halaman, state error PO/receipt dan konteks/total Excel.
+  Pemilih katalog memperbaiki kontrol Reset bersarang, payload disabled serta
+  urutan keyboard; tujuan order konsolidasi menampilkan semua toko unik.
+- Cakupan per menu, bukti browser, test otomatis dan pekerjaan yang belum terbukti
+  dicatat pada [matriks audit UI](../../ui-audit.md). Login PIC demo A berhasil,
+  tetapi daftar PR 403 karena belum ditugaskan ke toko aktif; penugasan tidak diubah.
+  QA browser PIC lengkap, pengaturan akun dan PDF visual tetap pending.
+
+### Current working-tree reconciliation — 2026-11-27
+
+- Klik baris stok pusat membuka drawer penyesuaian stok yang sudah ada; klik
+  riwayat membuka drawer detail mutasi. Stok toko belum memiliki detail/edit stok,
+  sehingga klik baris membuka drawer create PR dengan konteks toko terpilih.
+  Tombol menu aksi di dalam baris tetap bekerja sendiri.
+- Bukti verifikasi klik baris, batas QA dan hasil build/CI dicatat di
+  [panduan pengembangan](../../development.md#klik-baris-dan-drawer--2026-11-27).
+
+- Empat panel pusat (tambah stok kolektif, penyesuaian saldo, standar minimum,
+  detail transaksi tambah stok) memakai drawer global dengan header/footer tetap
+  dan body scroll. Payload, valuasi, policy, transaksi/locking dan audit stok tetap.
+- QA Chrome membuka tambah stok kolektif, memeriksa area body/footer dan kepemilikan
+  tombol submit, lalu menutup tanpa menyimpan. Panel inventory lain belum diuji
+  interaksi browser. CI lulus: 194 feature test / 1702 assertions, 19 frontend test /
+  76 assertions, PHPStan 0 error dan Pint/TypeScript/build lulus.
+- Tidak ada dependensi/schema baru, migrasi/seeding, perubahan database aplikasi,
+  commit/push atau deployment. [Bukti verifikasi](../../development.md#drawer-global--2026-11-27).
+
 ### Current working-tree reconciliation — 2026-11-06
 
 Pengguna meminta commit dan push seluruh perubahan working tree, termasuk
@@ -123,5 +241,16 @@ kelebihan alokasi historis, dan QA deployment tetap belum diverifikasi.
 
 ## Immediate next action
 
-Lakukan QA dua toko pada stok yang sama dari submit sampai penerimaan dan periksa
-kelebihan alokasi lama tanpa melakukan reset atau koreksi data otomatis.
+QA operator workbook final di Microsoft Excel/printer yang dipakai pengguna;
+periksa keterbacaan laporan 13 kolom. [Bukti lokal](../../excel-audit.md).
+
+QA operator dokumen PDF final dengan data operasional dan printer pengguna;
+verifikasi fixture/render lokal pada [hasil PDF](../../pdf-audit.md).
+
+Lanjutkan QA timeline mutasi stok lintas filter/halaman dan rincian batch pada
+mobile, tanpa mengubah saldo untuk sekadar pemeriksaan tampilan.
+
+Verifikasi visual state stok kurang pada data QA terkontrol; lanjutkan QA operator
+drawer dengan sesi PIC toko: create/edit PR, validasi,
+upload multipart, refresh/Back serta penerimaan; sertakan skenario reservasi dua
+toko pada MySQL tanpa reset atau koreksi data otomatis.

@@ -19,6 +19,7 @@ autentikasi; Dompdf dan PhpSpreadsheet mendukung keluaran laporan.
 | `app/Models/`, `app/Enums/` | Eloquent, relasi, cast dan status domain |
 | `database/migrations/`, `database/seeders/` | Evolusi schema dan data awal/demo |
 | `resources/js/pages/`, `resources/js/components/` | Halaman React dan komponen lokal |
+| `resources/js/features/` | Komponen dan tipe khusus fitur; form PR memisahkan kartu stok dan khusus |
 | `resources/views/` | Template server, termasuk dokumen cetak/email |
 | `tests/Feature/` | Pengujian HTTP, otorisasi dan alur domain |
 
@@ -26,6 +27,25 @@ Route menerapkan middleware, Form Request/policy membatasi input dan akses,
 controller memanggil action/service, lalu Eloquent melakukan persistence.
 Sebagian query baca berada dalam controller; tidak ada kewajiban membangun layer
 repository baru. Perhitungan dan keputusan bisnis tetap berada pada server.
+
+## Batas frontend dan penelusuran konteks
+
+Entry Inertia tetap di `pages/`, termasuk props, koordinasi state, submit dan layout.
+Bagian besar khusus fitur berada di `features/<fitur>/`; primitive dan komponen
+lintas fitur tetap di `components/`. Mulai dari form PR toko: `form.tsx` menyusun
+`StockItemsCard` dan `SpecialItemsCard`, dengan kontrak tipe lokal di `types.ts`.
+Komponen menerima state/callback dari halaman agar payload multipart dan guard
+pengajuan tetap memiliki satu pemilik. Belum semua halaman dimigrasikan ke pola ini.
+
+Tidak setiap CRUD memerlukan action dan service sekaligus. Gunakan action untuk
+operasi bisnis spesifik, service untuk kemampuan bersama yang memiliki tanggung
+jawab jelas, dan controller untuk respons HTTP/Inertia. Backend tidak perlu
+dipisah menjadi API untuk mengikuti pola organisasi frontend tersebut.
+
+Gunakan [peta modul](context/module-map.md) untuk menemukan alur dan test terkait.
+Checkpoint aktif mencatat keadaan terbaru; riwayat panjang platform/purchasing
+tersedia melalui tautan arsip agar tidak selalu perlu dibaca. Penghematan token
+belum diukur; perubahan ini mengurangi kebutuhan membaca file yang tidak terkait.
 
 ## Alur purchasing dan stok
 

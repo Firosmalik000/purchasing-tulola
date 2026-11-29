@@ -1,3 +1,7 @@
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { router } from '@inertiajs/react';
+import { DataTableRow } from '@/components/common/data-table-row';
 import { Form, Head, Link } from '@inertiajs/react';
 import { ClipboardList, Eye, MoreHorizontal, Search } from 'lucide-react';
 import { PageHeader } from '@/components/common/page-header';
@@ -9,7 +13,6 @@ import { RequestStatusBadge } from '@/components/common/request-status-badge';
 import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { DateInput } from '@/components/ui/date-input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -83,7 +86,7 @@ export default function CentralRequestIndex({
                         <Form
                             action="/central/requests"
                             method="get"
-                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_1fr_135px_135px_auto]"
+                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_1fr_240px_auto]"
                         >
                             <div className="relative">
                                 <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
@@ -139,26 +142,7 @@ export default function CentralRequestIndex({
                                     ))}
                                 </select>
                             </div>
-                            <div>
-                                <DateInput
-                                    key={`from-${filters.date_from}`}
-                                    name="date_from"
-                                    defaultValue={filters.date_from}
-                                    className="h-8.5 text-xs"
-                                    placeholder="DD/MM/YYYY"
-                                    title="Tanggal mulai (DD/MM/YYYY)"
-                                />
-                            </div>
-                            <div>
-                                <DateInput
-                                    key={`to-${filters.date_to}`}
-                                    name="date_to"
-                                    defaultValue={filters.date_to}
-                                    className="h-8.5 text-xs"
-                                    placeholder="DD/MM/YYYY"
-                                    title="Tanggal akhir (DD/MM/YYYY)"
-                                />
-                            </div>
+                            <DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} />
                             <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
                                 <Button
                                     size="sm"
@@ -196,69 +180,69 @@ export default function CentralRequestIndex({
                 ) : (
                     <Card className="overflow-hidden border border-border/70 shadow-2xs">
                         <div className="overflow-x-auto">
-                            <table className="w-full border-collapse text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                        <th className="w-12 px-3 py-2.5 text-center">
+                            <Table className="w-full border-collapse text-left text-xs">
+                                <TableHeader>
+                                    <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                        <TableHead className="w-12 px-3 py-2.5 text-center">
                                             #
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Nomor PR
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Toko Cabang Asal
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Diajukan Oleh
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Item
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Tanggal Dibuat
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Status
-                                        </th>
-                                        <th className="w-16 px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="w-16 px-3 py-2.5 text-center">
                                             Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/40">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-border/40">
                                     {requests.data.map((request, idx) => (
-                                        <tr
+                                        <DataTableRow
                                             key={request.id}
                                             className="transition-colors hover:bg-muted/30"
-                                        >
-                                            <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                         onOpen={() => router.get(`/central/requests/${request.id}`)}>
+                                            <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                 {(currentPage - 1) * perPage +
                                                     idx +
                                                     1}
-                                            </td>
-                                            <td className="px-3 py-2.5">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5">
                                                 <Link
                                                     href={`/central/requests/${request.id}`}
                                                     className="font-mono font-bold text-foreground hover:text-primary hover:underline"
                                                 >
                                                     {request.number}
                                                 </Link>
-                                            </td>
-                                            <td className="px-3 py-2.5">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5">
                                                 <span className="font-semibold text-foreground">
                                                     {request.store.name}
                                                 </span>
                                                 <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
                                                     ({request.store.code})
                                                 </span>
-                                            </td>
-                                            <td className="px-3 py-2.5 font-medium text-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 font-medium text-foreground">
                                                 {request.requester.name}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center font-mono font-semibold">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center font-mono font-semibold">
                                                 {request.items_count}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-muted-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                 {new Date(
                                                     request.created_at,
                                                 ).toLocaleDateString('id-ID', {
@@ -266,13 +250,13 @@ export default function CentralRequestIndex({
                                                     month: 'short',
                                                     year: 'numeric',
                                                 })}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center">
                                                 <RequestStatusBadge
                                                     status={request.status}
                                                 />
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger
                                                         asChild
@@ -308,11 +292,11 @@ export default function CentralRequestIndex({
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </DataTableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={requests} />

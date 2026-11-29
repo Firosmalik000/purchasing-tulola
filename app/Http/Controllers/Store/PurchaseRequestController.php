@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\Unit;
 use App\Services\CentralStockAvailability;
 use App\Services\PurchasingNotificationService;
+use App\Services\PurchasingTimeline;
 use App\Support\Paging;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,7 +80,7 @@ class PurchaseRequestController extends Controller
         return to_route('store.requests.index')->with('success', 'Draft permintaan berhasil disimpan.');
     }
 
-    public function show(Request $request, PurchaseRequest $purchaseRequest): Response
+    public function show(Request $request, PurchaseRequest $purchaseRequest, PurchasingTimeline $timeline): Response
     {
         Gate::authorize('view', $purchaseRequest);
         $purchaseRequest->load([
@@ -95,7 +96,8 @@ class PurchaseRequestController extends Controller
             'statusHistories.changer:id,name',
         ]);
 
-        return Inertia::render('store/requests/show', ['purchaseRequest' => $purchaseRequest]);
+        return Inertia::render('store/requests/show', ['timeline' => $timeline->forRequest($purchaseRequest, $purchaseRequest->store_id),
+            'purchaseRequest' => $purchaseRequest]);
     }
 
     public function edit(Request $request, PurchaseRequest $purchaseRequest): Response

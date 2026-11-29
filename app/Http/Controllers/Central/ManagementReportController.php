@@ -11,8 +11,7 @@ use App\Http\Requests\Central\ManagementReportRequest;
 use App\Models\ItemCategory;
 use App\Models\PurchaseOrder;
 use App\Models\Store;
-use Dompdf\Dompdf;
-use Dompdf\Options;
+use App\Services\PdfDocument;
 use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -36,21 +35,14 @@ class ManagementReportController extends Controller
 
     public function print(ManagementReportRequest $request, BuildManagementReport $action): HttpResponse
     {
-        return response()->view('reports.management', ['report' => $action->handle($request->filters()), 'print' => true]);
+        return response()->view('pdf.management', ['report' => $action->handle($request->filters()), 'print' => true]);
     }
 
     public function pdf(ManagementReportRequest $request, BuildManagementReport $action): HttpResponse
     {
         $report = $action->handle($request->filters());
-        $options = new Options;
-        $options->set('defaultFont', 'DejaVu Sans');
-        $options->set('isRemoteEnabled', false);
-        $dompdf = new Dompdf($options);
-        $dompdf->setPaper('A4', 'landscape');
-        $dompdf->loadHtml(view('reports.management', ['report' => $report, 'print' => false])->render());
-        $dompdf->render();
 
-        return response($dompdf->output(), 200, [
+        return response(app(PdfDocument::class)->render('pdf.management', ['report' => $report]), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.$report['type'].'-'.now()->format('Ymd-His').'.pdf"',
         ]);

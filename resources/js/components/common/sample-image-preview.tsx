@@ -1,12 +1,14 @@
+import { Button } from '@/components/ui/button';
+import { DrawerBody, DrawerFooter, DrawerClose } from './drawer';
 import { Expand } from 'lucide-react';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    Drawer,
+    DrawerContent,
+    DrawerDescription,
+    DrawerHeader,
+    DrawerTitle,
+    DrawerTrigger,
+} from '@/components/common/drawer';
 
 type SampleImagePreviewProps = {
     src: string;
@@ -22,8 +24,8 @@ export function SampleImagePreview({
     const alt = `Foto sampel ${itemName}`;
 
     return (
-        <Dialog>
-            <DialogTrigger asChild>
+        <Drawer>
+            <DrawerTrigger asChild>
                 <button
                     type="button"
                     className={`group relative block size-28 shrink-0 overflow-hidden rounded-lg border border-border/70 bg-muted/30 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none ${className}`}
@@ -39,24 +41,23 @@ export function SampleImagePreview({
                         Lihat foto
                     </span>
                 </button>
-            </DialogTrigger>
-            <DialogContent className="max-h-[92vh] overflow-hidden p-4 sm:max-w-4xl">
-                <DialogHeader className="pr-8">
-                    <DialogTitle className="text-base">
+            </DrawerTrigger>
+            <DrawerContent className="sm:max-w-4xl">
+                <DrawerHeader>
+                    <DrawerTitle className="text-base">
                         Foto Sampel — {itemName}
-                    </DialogTitle>
-                    <DialogDescription>
-                        Referensi visual untuk permintaan khusus/non-katalog.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="flex min-h-0 items-center justify-center overflow-hidden rounded-lg bg-muted/30 p-2">
+                    </DrawerTitle>
+
+                </DrawerHeader>
+                <DrawerBody><div className="flex min-h-0 items-center justify-center overflow-hidden rounded-lg bg-muted/30 p-2">
                     <img
                         src={src}
                         alt={alt}
                         className="max-h-[72vh] max-w-full object-contain"
                     />
-                </div>
-            </DialogContent>
-        </Dialog>
+                </div></DrawerBody>
+                <DrawerFooter><DrawerClose asChild><Button type="button" variant="outline">Tutup</Button></DrawerClose></DrawerFooter>
+            </DrawerContent>
+        </Drawer>
     );
 }

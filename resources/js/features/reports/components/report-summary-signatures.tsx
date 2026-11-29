@@ -1,6 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card';
 import type { ReportSummaryItem } from '@/types/report';
-import { formatReportCell } from './report-utils';
+import { formatReportCell } from '../report-utils';
 
 type Props = {
     summary: ReportSummaryItem[];
@@ -14,8 +14,8 @@ export function ReportSummarySignatures({ summary, signatures }: Props) {
     if (!hasSummary && !hasSignatures) return null;
 
     return (
-        <Card className="border-border/70 shadow-2xs">
-            <CardContent className="grid gap-6 p-5 md:grid-cols-2">
+        <Card className="gap-0 border-border/70 py-0 shadow-2xs">
+            <CardContent className="grid gap-4 p-3 md:grid-cols-2">
                 {hasSummary && (
                     <div className="space-y-2">
                         <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -56,7 +56,7 @@ export function ReportSummarySignatures({ summary, signatures }: Props) {
                                     <p className="text-[10px] font-semibold text-muted-foreground uppercase">
                                         {label}
                                     </p>
-                                    <div className="h-9" />
+                                    <div className="h-4" />
                                     <p className="truncate border-t border-border/50 pt-1.5 text-xs font-semibold text-foreground">
                                         {name}
                                     </p>

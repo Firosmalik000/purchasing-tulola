@@ -1,4 +1,20 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { useConfirmation } from '@/components/common/confirmation-modal';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
+import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/common/drawer';
+import { EmptyState } from '@/components/common/empty-state';
+import { PageHeader } from '@/components/common/page-header';
+import {
+    PaginationLinks,
+    type PaginationLink,
+} from '@/components/common/pagination-links';
+import { RecordCheckbox as Checkbox, RecordForm as Form, RecordInput as Input, RecordSelect, RecordTextarea, RecordView } from '@/components/common/record-fields';
+import { RequestStatusBadge } from '@/components/common/request-status-badge';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowRight,
     ArrowUpRight,
@@ -16,27 +32,7 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { EmptyState } from '@/components/common/empty-state';
-import { PageHeader } from '@/components/common/page-header';
-import {
-    PaginationLinks,
-    type PaginationLink,
-} from '@/components/common/pagination-links';
-import { RequestStatusBadge } from '@/components/common/request-status-badge';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { formatQuantity } from '@/lib/utils';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -45,7 +41,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+import { formatQuantity } from '@/lib/utils';
+
 import { Label } from '@/components/ui/label';
 
 type StoreUser = {
@@ -116,6 +113,8 @@ export default function StoreIndex({
     filters,
     availableUsers = [],
 }: Props) {
+    const confirmAction = useConfirmation();
+    const [detailMode, setDetailMode] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [editingStore, setEditingStore] = useState<StoreItem | null>(null);
     const [detailStore, setDetailStore] = useState<StoreItem | null>(null);
@@ -137,11 +136,11 @@ export default function StoreIndex({
                     badge="Master"
                     title="Toko Cabang"
                     actions={
-                        <Dialog
+                        <Drawer
                             open={createDialogOpen}
                             onOpenChange={setCreateDialogOpen}
                         >
-                            <DialogTrigger asChild>
+                            <DrawerTrigger asChild>
                                 <Button
                                     size="sm"
                                     className="h-8 text-xs shadow-xs"
@@ -149,23 +148,24 @@ export default function StoreIndex({
                                     <Plus className="mr-1.5 size-3.5" />
                                     Tambah Toko Cabang
                                 </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle className="text-base font-semibold">
+                            </DrawerTrigger>
+                            <DrawerContent className="sm:max-w-2xl">
+                                <DrawerHeader>
+                                    <DrawerTitle className="text-base font-semibold">
                                         Tambah Toko Cabang Baru
-                                    </DialogTitle>
-                                </DialogHeader>
+                                    </DrawerTitle>
+                                </DrawerHeader>
                                 <Form
                                     action="/central/stores"
                                     method="post"
-                                    className="space-y-3 pt-2"
+                                    className="flex min-h-0 flex-1 flex-col"
                                     onSuccess={() => setCreateDialogOpen(false)}
                                     resetOnSuccess
                                 >
                                     {({ errors, processing }) => (
                                         <>
-                                            <div className="space-y-1">
+                                            <DrawerBody>
+                                                <div className="space-y-1">
                                                 <Label className="text-xs font-medium">
                                                     Kode Toko Cabang *
                                                 </Label>
@@ -180,7 +180,7 @@ export default function StoreIndex({
                                                 />
                                             </div>
 
-                                            <div className="space-y-1">
+                                                <div className="space-y-1">
                                                 <Label className="text-xs font-medium">
                                                     Nama Toko Cabang *
                                                 </Label>
@@ -195,23 +195,23 @@ export default function StoreIndex({
                                                 />
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <Label className="text-xs font-medium">
-                                                    Alamat Fisik
-                                                </Label>
-                                                <textarea
-                                                    name="address"
-                                                    rows={2}
-                                                    placeholder="Alamat lengkap toko cabang..."
-                                                    className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                                                />
-                                                <InputError
-                                                    message={errors.address}
-                                                />
-                                            </div>
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs font-medium">
+                                                Alamat Fisik
+                                            </Label>
+                                                    <RecordTextarea
+                                                        name="address"
+                                                        rows={2}
+                                                        placeholder="Alamat lengkap toko cabang..."
+                                                        className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                    />
+                                                    <InputError
+                                                message={errors.address}
+                                            />
+                                                </div>
 
-                                            <div className="space-y-1.5 rounded-lg border border-border/80 bg-muted/20 p-2.5">
-                                                <Label
+                                                <div className="space-y-1.5 rounded-lg border border-border/80 bg-muted/20 p-2.5">
+                                                    <Label
                                                     htmlFor="create-store-pic"
                                                     className="flex items-center gap-1.5 text-xs font-medium text-foreground"
                                                 >
@@ -219,55 +219,51 @@ export default function StoreIndex({
                                                     Penugasan PIC Utama
                                                     (Opsional)
                                                 </Label>
-                                                <select
-                                                    id="create-store-pic"
-                                                    name="pic_user_id"
-                                                    className="form-select-custom h-8.5 w-full text-xs"
-                                                    defaultValue=""
-                                                >
-                                                    <option value="">
+                                                    <RecordSelect
+                                                        id="create-store-pic"
+                                                        name="pic_user_id"
+                                                        className="form-select-custom h-8.5 w-full text-xs"
+                                                        defaultValue=""
+                                                    >
+                                                        <option value="">
                                                         -- Pilih PIC atau Staf
                                                         --
                                                     </option>
-                                                    {availableUsers.map((u) => (
-                                                        <option
+                                                        {availableUsers.map((u) => (
+                                                            <option
                                                             key={u.id}
                                                             value={u.id}
                                                         >
                                                             {u.name} ({u.email})
                                                             — [{u.role}]
                                                         </option>
-                                                    ))}
-                                                </select>
-                                                <input
-                                                    type="hidden"
-                                                    name="is_pic"
-                                                    value="1"
-                                                />
-                                                <p className="text-[10px] text-muted-foreground">
-                                                    Pengguna terpilih akan
-                                                    langsung ditugaskan sebagai
-                                                    PIC utama toko cabang ini.
-                                                </p>
-                                            </div>
+                                                        ))}
+                                                    </RecordSelect>
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_pic"
+                                                        value="1"
+                                                    />
 
-                                            <label className="flex items-center gap-2 pt-1 text-xs">
-                                                <input
-                                                    type="hidden"
-                                                    name="is_active"
-                                                    value="0"
-                                                />
-                                                <Checkbox
+                                                </div>
+
+                                                <label className="flex items-center gap-2 pt-1 text-xs">
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_active"
+                                                        value="0"
+                                                    />
+                                                    <Checkbox
                                                     name="is_active"
                                                     value="1"
                                                     defaultChecked
                                                 />
-                                                <span>
+                                                    <span>
                                                     Toko Langsung Beroperasi
                                                 </span>
-                                            </label>
-
-                                            <div className="flex justify-end gap-2 pt-2">
+                                                </label>
+                                            </DrawerBody>
+                                            <DrawerFooter>
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -278,9 +274,7 @@ export default function StoreIndex({
                                                             false,
                                                         )
                                                     }
-                                                >
-                                                    Batal
-                                                </Button>
+                                                >Tutup</Button>
                                                 <Button
                                                     type="submit"
                                                     size="sm"
@@ -289,12 +283,12 @@ export default function StoreIndex({
                                                 >
                                                     Simpan Toko Cabang
                                                 </Button>
-                                            </div>
+                                            </DrawerFooter>
                                         </>
                                     )}
                                 </Form>
-                            </DialogContent>
-                        </Dialog>
+                            </DrawerContent>
+                        </Drawer>
                     }
                 />
 
@@ -330,50 +324,49 @@ export default function StoreIndex({
                                 <EmptyState
                                     icon={Store}
                                     title="Belum ada toko cabang terdaftar"
-                                    description="Gunakan tombol Tambah Toko Cabang untuk mendaftarkan toko baru."
                                 />
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-left text-xs">
-                                    <thead>
-                                        <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                            <th className="w-12 px-3 py-2.5 text-center">
+                                <Table className="w-full border-collapse text-left text-xs">
+                                    <TableHeader>
+                                        <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                            <TableHead className="w-12 px-3 py-2.5 text-center">
                                                 #
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Kode Toko Cabang
-                                            </th>
-                                            <th className="px-3 py-2.5">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5">
                                                 Nama & Alamat Toko Cabang
-                                            </th>
-                                            <th className="px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-center">
                                                 PIC Terdaftar
-                                            </th>
-                                            <th className="px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="px-3 py-2.5 text-center">
                                                 Status
-                                            </th>
-                                            <th className="w-32 px-3 py-2.5 text-center">
+                                            </TableHead>
+                                            <TableHead className="w-32 px-3 py-2.5 text-center">
                                                 Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/40">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/40">
                                         {stores.data.map((store, idx) => (
-                                            <tr
+                                            <DataTableRow
                                                 key={store.id}
                                                 className="transition-colors hover:bg-muted/30"
-                                            >
-                                                <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                             onOpen={() => { setDetailMode(true); setEditingStore(store); }}>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                     {(currentPage - 1) *
                                                         perPage +
                                                         idx +
                                                         1}
-                                                </td>
-                                                <td className="px-3 py-2.5 font-mono text-[11px] font-semibold text-primary">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 font-mono text-[11px] font-semibold text-primary">
                                                     {store.code}
-                                                </td>
-                                                <td className="px-3 py-2.5">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5">
                                                     <span className="font-semibold text-foreground">
                                                         {store.name}
                                                     </span>
@@ -382,8 +375,8 @@ export default function StoreIndex({
                                                             {store.address}
                                                         </p>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <button
                                                         type="button"
                                                         onClick={() =>
@@ -400,8 +393,8 @@ export default function StoreIndex({
                                                             PIC
                                                         </span>
                                                     </button>
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <Badge
                                                         variant={
                                                             store.is_active
@@ -414,8 +407,8 @@ export default function StoreIndex({
                                                             ? 'Aktif'
                                                             : 'Nonaktif'}
                                                     </Badge>
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <div className="flex items-center justify-center gap-1.5">
                                                         <Button
                                                             variant="outline"
@@ -490,12 +483,9 @@ export default function StoreIndex({
                                                                     Tugaskan PIC
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuSeparator />
+                                                                <DropdownMenuItem onClick={() => { setDetailMode(true); setEditingStore(store); }}>Detail Toko</DropdownMenuItem>
                                                                 <DropdownMenuItem
-                                                                    onClick={() =>
-                                                                        setEditingStore(
-                                                                            store,
-                                                                        )
-                                                                    }
+                                                                    onClick={() => { setDetailMode(false); setEditingStore(store); }}
                                                                     className="cursor-pointer"
                                                                 >
                                                                     <Pencil className="mr-2 size-3.5" />
@@ -505,11 +495,11 @@ export default function StoreIndex({
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
                                                     </div>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </DataTableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
                         <div className="border-t border-border/40 p-3">
@@ -520,25 +510,27 @@ export default function StoreIndex({
 
                 {/* Edit Store Dialog */}
                 {editingStore && (
-                    <Dialog
-                        open={!!editingStore}
-                        onOpenChange={(open) => !open && setEditingStore(null)}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle className="text-base font-semibold">
-                                    Edit Toko Cabang: {editingStore.name}
-                                </DialogTitle>
-                            </DialogHeader>
-                            <Form
-                                action={`/central/stores/${editingStore.id}`}
-                                method="put"
-                                className="space-y-3 pt-2"
-                                onSuccess={() => setEditingStore(null)}
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="space-y-1">
+                    <RecordView readOnly={detailMode}>
+                        <Drawer
+                            open={!!editingStore}
+                            onOpenChange={(open) => !open && setEditingStore(null)}
+                        >
+                            <DrawerContent className="sm:max-w-2xl">
+                                <DrawerHeader>
+                                    <DrawerTitle className="text-base font-semibold">
+                                        {detailMode ? 'Detail' : 'Edit'} Toko Cabang: {editingStore.name}
+                                    </DrawerTitle>
+                                </DrawerHeader>
+                                <Form
+                                    action={`/central/stores/${editingStore.id}`}
+                                    method="put"
+                                    className="flex min-h-0 flex-1 flex-col"
+                                    onSuccess={() => setEditingStore(null)}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <DrawerBody>
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Kode Toko Cabang *
                                             </Label>
@@ -551,7 +543,7 @@ export default function StoreIndex({
                                             <InputError message={errors.code} />
                                         </div>
 
-                                        <div className="space-y-1">
+                                                <div className="space-y-1">
                                             <Label className="text-xs font-medium">
                                                 Nama Toko Cabang *
                                             </Label>
@@ -564,43 +556,43 @@ export default function StoreIndex({
                                             <InputError message={errors.name} />
                                         </div>
 
-                                        <div className="space-y-1">
-                                            <Label className="text-xs font-medium">
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs font-medium">
                                                 Alamat Fisik
                                             </Label>
-                                            <textarea
-                                                name="address"
-                                                rows={2}
-                                                defaultValue={
-                                                    editingStore.address ?? ''
-                                                }
-                                                className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                                            />
-                                            <InputError
+                                                    <RecordTextarea
+                                                        name="address"
+                                                        rows={2}
+                                                        defaultValue={
+                                                            editingStore.address ?? ''
+                                                        }
+                                                        className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-xs shadow-2xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                    />
+                                                    <InputError
                                                 message={errors.address}
                                             />
-                                        </div>
+                                                </div>
 
-                                        <label className="flex items-center gap-2 pt-1 text-xs">
-                                            <input
-                                                type="hidden"
-                                                name="is_active"
-                                                value="0"
-                                            />
-                                            <Checkbox
+                                                <label className="flex items-center gap-2 pt-1 text-xs">
+                                                    <Input
+                                                        type="hidden"
+                                                        name="is_active"
+                                                        value="0"
+                                                    />
+                                                    <Checkbox
                                                 name="is_active"
                                                 value="1"
                                                 defaultChecked={
                                                     editingStore.is_active
                                                 }
                                             />
-                                            <span>
+                                                    <span>
                                                 Toko Cabang Aktif Beroperasi
                                             </span>
-                                        </label>
-
-                                        <div className="flex justify-end gap-2 pt-2">
-                                            <Button
+                                                </label>
+                                            </DrawerBody>{detailMode ? <DrawerFooter><Button type="button" variant="outline" onClick={() => setEditingStore(null)}>Tutup</Button><Button type="button" onClick={() => setDetailMode(false)}>Edit Toko</Button>
+                                            </DrawerFooter> : (<DrawerFooter>
+                                                <Button
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
@@ -608,10 +600,8 @@ export default function StoreIndex({
                                                 onClick={() =>
                                                     setEditingStore(null)
                                                 }
-                                            >
-                                                Batal
-                                            </Button>
-                                            <Button
+                                            >Tutup</Button>
+                                                <Button
                                                 type="submit"
                                                 size="sm"
                                                 className="h-8 text-xs font-medium"
@@ -619,12 +609,13 @@ export default function StoreIndex({
                                             >
                                                 Simpan Perubahan
                                             </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
+                                            </DrawerFooter>)}
+                                        </>
+                                    )}
+                                </Form>
+                            </DrawerContent>
+                        </Drawer>
+                    </RecordView>
                 )}
 
                 {/* Store Detail & PIC Management Dialog */}
@@ -641,24 +632,24 @@ export default function StoreIndex({
                         );
 
                         return (
-                            <Dialog
+                            <Drawer
                                 open={!!detailStore}
                                 onOpenChange={(open) =>
                                     !open && setDetailStore(null)
                                 }
                             >
-                                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-                                    <DialogHeader>
+                                <DrawerContent className="sm:max-w-2xl">
+                                    <DrawerHeader>
                                         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                                             <div className="flex items-center gap-2">
                                                 <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                                     <Store className="size-4.5" />
                                                 </div>
                                                 <div>
-                                                    <DialogTitle className="text-base font-semibold">
+                                                    <DrawerTitle className="text-base font-semibold">
                                                         {activeDetailStore.name}
-                                                    </DialogTitle>
-                                                    <DialogDescription className="text-xs">
+                                                    </DrawerTitle>
+                                                    <DrawerDescription className="text-xs">
                                                         Kode:{' '}
                                                         <span className="font-mono font-semibold text-primary">
                                                             [
@@ -667,7 +658,7 @@ export default function StoreIndex({
                                                             }
                                                             ]
                                                         </span>
-                                                    </DialogDescription>
+                                                    </DrawerDescription>
                                                 </div>
                                             </div>
                                             <Badge
@@ -683,9 +674,8 @@ export default function StoreIndex({
                                                     : 'Nonaktif'}
                                             </Badge>
                                         </div>
-                                    </DialogHeader>
-
-                                    {activeDetailStore.address && (
+                                    </DrawerHeader>
+                                    <DrawerBody>{activeDetailStore.address && (
                                         <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-muted/20 p-2.5 text-xs text-muted-foreground">
                                             <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" />
                                             <span>
@@ -693,9 +683,7 @@ export default function StoreIndex({
                                             </span>
                                         </div>
                                     )}
-
-                                    {/* Tab Navigation: PIC & Staf vs Riwayat Permintaan (PR) */}
-                                    <div className="flex scrollbar-none overflow-x-auto border-b border-border/80 text-xs whitespace-nowrap">
+                                        <div className="flex scrollbar-none overflow-x-auto border-b border-border/80 text-xs whitespace-nowrap">
                                         <button
                                             type="button"
                                             onClick={() => setDetailTab('pic')}
@@ -743,11 +731,10 @@ export default function StoreIndex({
                                             </Badge>
                                         </button>
                                     </div>
-
-                                    {detailTab === 'pic' ? (
-                                        /* PIC Section */
-                                        <div className="space-y-4 pt-1">
-                                            <div className="flex items-center justify-between pb-1">
+                                        {detailTab === 'pic' ? (
+                                            /* PIC Section */
+                                            <div className="space-y-4 pt-1">
+                                                <div className="flex items-center justify-between pb-1">
                                                 <div className="flex items-center gap-2">
                                                     <Users className="size-4 text-primary" />
                                                     <h4 className="text-xs font-semibold tracking-wider text-foreground uppercase">
@@ -760,18 +747,18 @@ export default function StoreIndex({
                                                 </div>
                                             </div>
 
-                                            {/* List of Assigned PICs */}
-                                            {!activeDetailStore.users ||
-                                            activeDetailStore.users.length ===
-                                                0 ? (
-                                                <div className="rounded-lg border border-dashed border-border/80 p-5 text-center text-xs text-muted-foreground">
+                                                {/* List of Assigned PICs */}
+                                                {!activeDetailStore.users ||
+                                                    activeDetailStore.users.length ===
+                                                    0 ? (
+                                                    <div className="rounded-lg border border-dashed border-border/80 p-5 text-center text-xs text-muted-foreground">
                                                     Belum ada staf atau PIC yang
                                                     ditugaskan di toko cabang
                                                     ini. Gunakan formulir di
                                                     bawah untuk menugaskan.
                                                 </div>
-                                            ) : (
-                                                <div className="divide-y divide-border/40 overflow-hidden rounded-lg border border-border/70 bg-card">
+                                                ) : (
+                                                    <div className="divide-y divide-border/40 overflow-hidden rounded-lg border border-border/70 bg-card">
                                                     {activeDetailStore.users.map(
                                                         (user) => (
                                                             <div
@@ -845,20 +832,7 @@ export default function StoreIndex({
                                                                         size="icon"
                                                                         className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                                                         title="Lepas Penugasan PIC dari Toko Cabang"
-                                                                        onClick={() => {
-                                                                            if (
-                                                                                confirm(
-                                                                                    `Lepas penugasan ${user.name} dari ${activeDetailStore.name}?`,
-                                                                                )
-                                                                            ) {
-                                                                                router.delete(
-                                                                                    `/central/stores/${activeDetailStore.id}/users/${user.id}`,
-                                                                                    {
-                                                                                        preserveScroll: true,
-                                                                                    },
-                                                                                );
-                                                                            }
-                                                                        }}
+                                                                        onClick={() => confirmAction({ title: 'Lepas Penugasan', description: `Lepas penugasan ${user.name} dari ${activeDetailStore.name}?`, url: `/central/stores/${activeDetailStore.id}/users/${user.id}`, method: 'delete', confirmLabel: 'Lepas Penugasan', destructive: true })}
                                                                     >
                                                                         <UserMinus className="size-3.5" />
                                                                         <span className="sr-only">
@@ -871,11 +845,11 @@ export default function StoreIndex({
                                                         ),
                                                     )}
                                                 </div>
-                                            )}
+                                                )}
 
-                                            {/* Assignment Form Section */}
-                                            <div className="space-y-3 rounded-xl border border-border/80 bg-muted/30 p-3.5">
-                                                <div className="flex items-center justify-between">
+                                                {/* Assignment Form Section */}
+                                                <div className="space-y-3 rounded-xl border border-border/80 bg-muted/30 p-3.5">
+                                                    <div className="flex items-center justify-between">
                                                     <span className="text-xs font-semibold text-foreground">
                                                         Tambah Penugasan PIC
                                                     </span>
@@ -915,27 +889,27 @@ export default function StoreIndex({
                                                     </div>
                                                 </div>
 
-                                                {assignTab === 'existing' ? (
-                                                    <Form
-                                                        action={`/central/stores/${activeDetailStore.id}/users`}
-                                                        method="post"
-                                                        className="space-y-3"
-                                                    >
-                                                        {({ processing }) => (
-                                                            <>
-                                                                <div className="space-y-1">
-                                                                    <Label className="text-xs font-medium">
+                                                    {assignTab === 'existing' ? (
+                                                        <Form
+                                                            action={`/central/stores/${activeDetailStore.id}/users`}
+                                                            method="post"
+                                                            className="space-y-3"
+                                                        >
+                                                            {({ processing }) => (
+                                                                <>
+                                                                    <div className="space-y-1">
+                                                                        <Label className="text-xs font-medium">
                                                                         Pilih
                                                                         Pengguna
                                                                         *
                                                                     </Label>
-                                                                    <select
-                                                                        name="user_id"
-                                                                        required
-                                                                        className="form-select-custom h-8.5 w-full text-xs"
-                                                                        defaultValue=""
-                                                                    >
-                                                                        <option value="">
+                                                                        <RecordSelect
+                                                                            name="user_id"
+                                                                            required
+                                                                            className="form-select-custom h-8.5 w-full text-xs"
+                                                                            defaultValue=""
+                                                                        >
+                                                                            <option value="">
                                                                             --
                                                                             Pilih
                                                                             staf
@@ -943,11 +917,11 @@ export default function StoreIndex({
                                                                             PIC
                                                                             --
                                                                         </option>
-                                                                        {unassignedUsers.map(
-                                                                            (
-                                                                                u,
-                                                                            ) => (
-                                                                                <option
+                                                                            {unassignedUsers.map(
+                                                                                (
+                                                                                    u,
+                                                                                ) => (
+                                                                                    <option
                                                                                     key={
                                                                                         u.id
                                                                                     }
@@ -970,12 +944,12 @@ export default function StoreIndex({
                                                                                     }
                                                                                     ]
                                                                                 </option>
-                                                                            ),
-                                                                        )}
-                                                                    </select>
-                                                                    {unassignedUsers.length ===
-                                                                        0 && (
-                                                                        <p className="text-[11px] text-muted-foreground italic">
+                                                                                ),
+                                                                            )}
+                                                                        </RecordSelect>
+                                                                        {unassignedUsers.length ===
+                                                                            0 && (
+                                                                                <p className="text-[11px] text-muted-foreground italic">
                                                                             Semua
                                                                             staf
                                                                             yang
@@ -987,30 +961,30 @@ export default function StoreIndex({
                                                                             cabang
                                                                             ini.
                                                                         </p>
-                                                                    )}
-                                                                </div>
+                                                                            )}
+                                                                    </div>
 
-                                                                <div className="flex items-center justify-between pt-1">
-                                                                    <label className="flex items-center gap-2 text-xs">
-                                                                        <input
-                                                                            type="hidden"
-                                                                            name="is_pic"
-                                                                            value="0"
-                                                                        />
-                                                                        <Checkbox
+                                                                    <div className="flex items-center justify-between pt-1">
+                                                                        <label className="flex items-center gap-2 text-xs">
+                                                                            <Input
+                                                                                type="hidden"
+                                                                                name="is_pic"
+                                                                                value="0"
+                                                                            />
+                                                                            <Checkbox
                                                                             name="is_pic"
                                                                             value="1"
                                                                             defaultChecked
                                                                         />
-                                                                        <span>
+                                                                            <span>
                                                                             Tetapkan
                                                                             sebagai
                                                                             PIC
                                                                             Utama
                                                                         </span>
-                                                                    </label>
+                                                                        </label>
 
-                                                                    <Button
+                                                                        <Button
                                                                         type="submit"
                                                                         size="sm"
                                                                         disabled={
@@ -1024,46 +998,46 @@ export default function StoreIndex({
                                                                         Tugaskan
                                                                         Staf
                                                                     </Button>
-                                                                </div>
-                                                            </>
-                                                        )}
-                                                    </Form>
-                                                ) : (
-                                                    <Form
-                                                        action="/central/users"
-                                                        method="post"
-                                                        className="space-y-3"
-                                                        resetOnSuccess
-                                                    >
-                                                        {({
-                                                            errors,
-                                                            processing,
-                                                        }) => (
-                                                            <>
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="send_invitation"
-                                                                    value="1"
-                                                                />
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="role"
-                                                                    value="STORE_PIC"
-                                                                />
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="store_id"
-                                                                    value={
-                                                                        activeDetailStore.id
-                                                                    }
-                                                                />
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="is_pic"
-                                                                    value="1"
-                                                                />
+                                                                    </div>
+                                                                </>
+                                                            )}
+                                                        </Form>
+                                                    ) : (
+                                                        <Form
+                                                            action="/central/users"
+                                                            method="post"
+                                                            className="space-y-3"
+                                                            resetOnSuccess
+                                                        >
+                                                            {({
+                                                                errors,
+                                                                processing,
+                                                            }) => (
+                                                                <>
+                                                                    <Input
+                                                                        type="hidden"
+                                                                        name="send_invitation"
+                                                                        value="1"
+                                                                    />
+                                                                    <Input
+                                                                        type="hidden"
+                                                                        name="role"
+                                                                        value="STORE_PIC"
+                                                                    />
+                                                                    <Input
+                                                                        type="hidden"
+                                                                        name="store_id"
+                                                                        value={
+                                                                            activeDetailStore.id
+                                                                        }
+                                                                    />
+                                                                    <Input
+                                                                        type="hidden"
+                                                                        name="is_pic"
+                                                                        value="1"
+                                                                    />
 
-                                                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                                                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                                                                     <div className="space-y-1">
                                                                         <Label className="text-xs font-medium">
                                                                             Nama
@@ -1094,7 +1068,7 @@ export default function StoreIndex({
                                                                             type="email"
                                                                             required
                                                                             className="h-8.5 text-xs"
-                                                                            placeholder="pic@tulolajewelry.com"
+                                                                            placeholder="pic@contoh.com"
                                                                         />
                                                                         <InputError
                                                                             message={
@@ -1104,7 +1078,7 @@ export default function StoreIndex({
                                                                     </div>
                                                                 </div>
 
-                                                                <div className="flex items-start gap-2 rounded-lg border border-blue-500/20 bg-blue-500/5 p-2.5 text-xs text-muted-foreground">
+                                                                    <div className="flex items-start gap-2 rounded-lg border border-blue-500/20 bg-blue-500/5 p-2.5 text-xs text-muted-foreground">
                                                                     <Mail className="mt-0.5 size-3.5 shrink-0 text-blue-600" />
                                                                     <span>
                                                                         Email
@@ -1130,7 +1104,7 @@ export default function StoreIndex({
                                                                     </span>
                                                                 </div>
 
-                                                                <div className="flex justify-end pt-1">
+                                                                    <div className="flex justify-end pt-1">
                                                                     <Button
                                                                         type="submit"
                                                                         size="sm"
@@ -1145,15 +1119,15 @@ export default function StoreIndex({
                                                                         PIC
                                                                     </Button>
                                                                 </div>
-                                                            </>
-                                                        )}
-                                                    </Form>
-                                                )}
+                                                                </>
+                                                            )}
+                                                        </Form>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ) : (
-                                        /* Purchase Requests History Section */
-                                        <div className="space-y-3.5 pt-1">
+                                        ) : (
+                                            /* Purchase Requests History Section */
+                                            <div className="space-y-3.5 pt-1">
                                             {(() => {
                                                 const allPRs: StorePurchaseRequest[] =
                                                     activeDetailStore.purchase_requests ||
@@ -1270,26 +1244,17 @@ export default function StoreIndex({
                                                                         ? 'Belum ada riwayat permintaan (PR) dari toko cabang ini.'
                                                                         : 'Tidak ada permintaan dengan status yang dipilih.'}
                                                                 </p>
-                                                                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                                                    Permintaan
-                                                                    barang yang
-                                                                    diajukan
-                                                                    oleh PIC
-                                                                    cabang ini
-                                                                    akan
-                                                                    tercatat di
-                                                                    sini.
-                                                                </p>
+
                                                             </div>
                                                         ) : (
-                                                            <div className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/70 bg-card shadow-2xs">
+                                                            <div className="ml-2 border-l border-border pl-5">
                                                                 {filteredPRs.map(
                                                                     (req) => (
                                                                         <div
                                                                             key={
                                                                                 req.id
                                                                             }
-                                                                            className="flex flex-col gap-2 p-3 transition-colors hover:bg-muted/15 sm:flex-row sm:items-center sm:justify-between"
+                                                                            className="relative flex flex-col gap-2 pb-6 before:absolute before:top-1 before:-left-[25px] before:size-2 before:rounded-full before:bg-primary last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                                                                         >
                                                                             <div className="min-w-0 space-y-1">
                                                                                 <div className="flex flex-wrap items-center gap-2">
@@ -1426,9 +1391,13 @@ export default function StoreIndex({
                                                 );
                                             })()}
                                         </div>
-                                    )}
-                                </DialogContent>
-                            </Dialog>
+                                        )}</DrawerBody>
+                                    <DrawerFooter>
+                                        <DrawerClose asChild><Button type="button" variant="outline">Tutup</Button>
+                                        </DrawerClose>
+                                    </DrawerFooter>
+                                </DrawerContent>
+                            </Drawer>
                         );
                     })()}
             </main>

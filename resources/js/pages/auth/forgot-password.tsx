@@ -76,10 +76,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     )}
                 </Form>
 
-                <p className="pt-1 text-center text-[10px] text-muted-foreground">
-                    Tautan berlaku sementara. Periksa folder <em>Spam</em> jika
-                    email tidak segera muncul.
-                </p>
+
             </div>
         </AuthLayout>
     );

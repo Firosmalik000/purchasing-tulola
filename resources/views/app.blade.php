@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Purchasing Tulola — sistem pengelolaan permintaan, distribusi, persediaan, dan laporan purchasing toko.">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -35,8 +36,6 @@
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261012">
         <link rel="shortcut icon" href="/favicon.ico?v=20261012">
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261012">
-
-        @fonts
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

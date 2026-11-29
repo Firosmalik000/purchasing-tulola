@@ -1,3 +1,7 @@
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { useConfirmation } from '@/components/common/confirmation-modal';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DataTableRow } from '@/components/common/data-table-row';
 import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     ClipboardList,
@@ -16,7 +20,6 @@ import {
 } from '@/components/common/pagination-links';
 import { RequestStatusBadge } from '@/components/common/request-status-badge';
 import { Button } from '@/components/ui/button';
-import { DateInput } from '@/components/ui/date-input';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     DropdownMenu,
@@ -71,6 +74,7 @@ export default function StoreRequestIndex({
     const currentPage = requests.current_page || 1;
     const perPage = requests.per_page || 15;
 
+    const confirmAction = useConfirmation();
     return (
         <>
             <Head title="Permintaan Toko — Tulola Purchasing" />
@@ -132,21 +136,7 @@ export default function StoreRequestIndex({
                                 ))}
                             </select>
 
-                            <DateInput
-                                name="date_from"
-                                defaultValue={filters.date_from}
-                                className="h-8.5 w-auto text-xs"
-                                aria-label="Tanggal mulai"
-                                title="Tanggal mulai"
-                            />
-
-                            <DateInput
-                                name="date_to"
-                                defaultValue={filters.date_to}
-                                className="h-8.5 w-auto text-xs"
-                                aria-label="Tanggal akhir"
-                                title="Tanggal akhir"
-                            />
+                            <div className="w-full min-w-0 sm:w-64"><DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} /></div>
 
                             <Button
                                 size="sm"
@@ -189,66 +179,66 @@ export default function StoreRequestIndex({
                 ) : (
                     <Card className="overflow-hidden border border-border/70 shadow-2xs">
                         <div className="overflow-x-auto">
-                            <table className="w-full border-collapse text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                        <th className="w-12 px-3 py-2.5 text-center">
+                            <Table className="w-full border-collapse text-left text-xs">
+                                <TableHeader>
+                                    <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                        <TableHead className="w-12 px-3 py-2.5 text-center">
                                             #
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Nomor Pengajuan
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Toko Cabang
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Item
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Tanggal Dibuat
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Dibutuhkan
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Status
-                                        </th>
-                                        <th className="w-16 px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="w-16 px-3 py-2.5 text-center">
                                             Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/40">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-border/40">
                                     {requests.data.map((request, idx) => (
-                                        <tr
+                                        <DataTableRow
                                             key={request.id}
                                             className="transition-colors hover:bg-muted/30"
-                                        >
-                                            <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                         onOpen={() => router.get(`/store/requests/${request.id}`)}>
+                                            <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                 {(currentPage - 1) * perPage +
                                                     idx +
                                                     1}
-                                            </td>
-                                            <td className="px-3 py-2.5">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5">
                                                 <Link
                                                     href={`/store/requests/${request.id}`}
                                                     className="font-mono font-bold text-foreground hover:text-primary hover:underline"
                                                 >
                                                     {request.number}
                                                 </Link>
-                                            </td>
-                                            <td className="px-3 py-2.5">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5">
                                                 <span className="font-semibold text-foreground">
                                                     {request.store.name}
                                                 </span>
                                                 <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">
                                                     ({request.store.code})
                                                 </span>
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center font-mono font-semibold">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center font-mono font-semibold">
                                                 {request.items_count}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-muted-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                 {new Date(
                                                     request.created_at,
                                                 ).toLocaleDateString('id-ID', {
@@ -256,8 +246,8 @@ export default function StoreRequestIndex({
                                                     month: 'short',
                                                     year: 'numeric',
                                                 })}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-muted-foreground">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                 {request.required_date
                                                     ? new Date(
                                                           request.required_date,
@@ -270,13 +260,13 @@ export default function StoreRequestIndex({
                                                           },
                                                       )
                                                     : '-'}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center">
                                                 <RequestStatusBadge
                                                     status={request.status}
                                                 />
-                                            </td>
-                                            <td className="px-3 py-2.5 text-center">
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger
                                                         asChild
@@ -325,17 +315,7 @@ export default function StoreRequestIndex({
                                                                     </Link>
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem
-                                                                    onClick={() => {
-                                                                        if (
-                                                                            confirm(
-                                                                                `Ajukan pengajuan ${request.number} ke kantor pusat?`,
-                                                                            )
-                                                                        ) {
-                                                                            router.post(
-                                                                                `/store/requests/${request.id}/submit`,
-                                                                            );
-                                                                        }
-                                                                    }}
+                                                                    onClick={() => confirmAction({ title: 'Ajukan Permintaan', description: `Ajukan permintaan ${request.number} ke kantor pusat?`, url: `/store/requests/${request.id}/submit`, method: 'post', confirmLabel: 'Ajukan' })}
                                                                     className="flex cursor-pointer items-center text-amber-600 focus:text-amber-600 dark:text-amber-400"
                                                                 >
                                                                     <Send className="mr-2 size-3.5" />
@@ -345,11 +325,11 @@ export default function StoreRequestIndex({
                                                         )}
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
-                                            </td>
-                                        </tr>
+                                            </TableCell>
+                                        </DataTableRow>
                                     ))}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={requests} />

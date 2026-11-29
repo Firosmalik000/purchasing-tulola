@@ -1,24 +1,15 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    CheckCircle2,
-    Clock,
-    XCircle,
-    Boxes,
-    Calendar,
-    Sparkles,
-    MessageSquareQuote,
-    Minus,
-    Plus,
-    AlertCircle,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { PageHeader } from '@/components/common/page-header';
-import { SampleImagePreview } from '@/components/common/sample-image-preview';
+import { TimelineCard, type TimelineEvent } from '@/components/common/timeline';
+import { ConfirmationPrompt } from '@/components/common/confirmation-modal';
+import { ConfirmationBody, ConfirmationContent, ConfirmationDescription, ConfirmationFooter, ConfirmationHeader, ConfirmationModal, ConfirmationTitle, ConfirmationTrigger } from '@/components/common/confirmation-modal';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+import { RecordView, RecordForm as Form, RecordInput as Input } from '@/components/common/record-fields';
+import { PageDrawer } from '@/components/common/page-drawer';
 import {
     RequestStatusBadge,
     requestStatusLabel,
 } from '@/components/common/request-status-badge';
+import { SampleImagePreview } from '@/components/common/sample-image-preview';
 import {
     WorkflowStepper,
     getPurchaseRequestSteps,
@@ -27,18 +18,23 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+
+
 import { Label } from '@/components/ui/label';
 import { formatQuantity } from '@/lib/utils';
+import { Head, Link } from '@inertiajs/react';
+import {
+    Boxes,
+    Calendar,
+    CheckCircle2,
+    Clock,
+    MessageSquareQuote,
+    Minus,
+    Plus,
+    Sparkles,
+    XCircle
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 type RequestItem = {
     id: number;
@@ -81,15 +77,25 @@ type PurchaseRequest = {
 };
 type Props = {
     purchaseRequest: PurchaseRequest;
+    timeline: TimelineEvent[];
     canProcess: boolean;
     canReject: boolean;
+    stockChecks: { item_id: number; name: string; requested: number; available: number }[];
+    relatedOrders: { id: number; number: string }[];
 };
 
 export default function CentralRequestShow({
     purchaseRequest,
+    timeline = [],
     canProcess,
     canReject,
+    stockChecks = [],
+    relatedOrders = [],
 }: Props) {
+    const [approveOpen, setApproveOpen] = useState(false);
+    const [approvalError, setApprovalError] = useState('');
+    const [reviewing, setReviewing] = useState(false);
+    const [processing, setProcessing] = useState(false);
     const [rejectOpen, setRejectOpen] = useState(false);
     const regular = purchaseRequest.items.filter(
         (line) => line.type === 'STOCK',
@@ -98,36 +104,62 @@ export default function CentralRequestShow({
         (line) => line.type === 'SPECIAL',
     );
 
+    const shortages = stockChecks.filter((stock) => stock.available < stock.requested);
+    const stockBlocked = shortages.length > 0;
+
     return (
         <>
             <Head
                 title={`Tinjau PR ${purchaseRequest.number} — Tulola Purchasing`}
             />
-            <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <PageHeader
-                    badge="Review PR"
-                    title={purchaseRequest.number}
-                    actions={
-                        <div className="flex flex-wrap items-center justify-end gap-2.5">
-                            <Button variant="outline" size="sm" asChild>
-                                <Link href="/central/requests">
-                                    <ArrowLeft className="mr-1.5 size-4" />
-                                    Kembali ke Antrean
+            <PageDrawer
+                title={purchaseRequest.number}
+                description={<RequestStatusBadge status={purchaseRequest.status} />}
+                returnUrl="/central/requests"
+                footer={
+                    <>
+                        <RejectDialog
+                            open={rejectOpen}
+                            onOpenChange={setRejectOpen}
+                            requestId={purchaseRequest.id}
+                            enabled={canReject}
+                        />
+                        {canProcess && (reviewing ? (
+                            <>
+                                <Button type="button" variant="outline" disabled={processing} onClick={() => setReviewing(false)}>
+                                    Batal Review
+                                </Button>
+                                <Button
+                                    type="button"
+                                    onClick={() => { setApprovalError(''); setApproveOpen(true); }}
+                                    disabled={processing || stockBlocked}
+                                    aria-describedby={stockBlocked ? 'request-stock-shortage' : undefined}
+                                >
+                                    Setujui
+                                </Button>
+                            </>
+                        ) : (
+                            <Button type="button" onClick={() => setReviewing(true)}>Review</Button>
+                        ))}
+                        {relatedOrders.map((order) => (
+                            <Button key={order.id} asChild>
+                                <Link href={`/central/orders/${order.id}`}>
+                                    {relatedOrders.length === 1 ? 'Lihat Order' : `Lihat Order ${order.number}`}
                                 </Link>
                             </Button>
-                            <RequestStatusBadge
-                                status={purchaseRequest.status}
-                            />
-                            <RejectDialog
-                                open={rejectOpen}
-                                onOpenChange={setRejectOpen}
-                                requestId={purchaseRequest.id}
-                                enabled={canReject}
-                            />
-                        </div>
-                    }
-                />
-
+                        ))}
+                    </>
+                }
+            >
+                {canProcess && stockBlocked && (
+                    <div id="request-stock-shortage" role="alert" className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm">
+                        <p className="font-semibold text-destructive">Permintaan belum dapat disetujui karena stok pusat tidak mencukupi.</p>
+                        <ul className="list-disc space-y-1 pl-5">
+                            {shortages.map((stock) => <li key={stock.item_id}>{stock.name}: tersedia {formatQuantity(stock.available)}, diminta {formatQuantity(stock.requested)}, kurang {formatQuantity(stock.requested - stock.available)}.</li>)}
+                        </ul>
+                    </div>
+                )}
+                <ConfirmationPrompt open={approveOpen} onOpenChange={setApproveOpen} title="Setujui Permintaan?" description={<p>Permintaan {purchaseRequest.number} akan diproses sesuai hasil review dan membuat draft order untuk barang yang disetujui.</p>} busy={processing} disabled={stockBlocked} confirmLabel="Setujui" formId="process-request" error={approvalError} />
                 {/* Workflow Stepper */}
                 <WorkflowStepper
                     steps={getPurchaseRequestSteps(purchaseRequest.status)}
@@ -178,18 +210,18 @@ export default function CentralRequestShow({
                         />
                     </CardContent>
                 </Card>
-                <Form
+                <RecordView readOnly={!reviewing}><Form key={reviewing ? "review" : "detail"}
                     action={`/central/requests/${purchaseRequest.id}/process`}
                     method="post"
                     className="space-y-6"
-                >
+                    id="process-request" onBefore={() => { if (stockBlocked) return false; if (!approveOpen) { setApproveOpen(true); return false; } return true; }} onStart={() => setProcessing(true)} onFinish={() => setProcessing(false)} onSuccess={() => { setReviewing(false); setApproveOpen(false); }} onError={(errors) => setApprovalError(Object.values(errors)[0] || 'Persetujuan gagal.')}>
                     {({ processing, errors }) => (
                         <>
                             {regular.length > 0 && (
                                 <RequestSection
                                     title="Stok Reguler"
                                     lines={regular}
-                                    canProcess={canProcess}
+                                    canProcess={canProcess && reviewing}
                                     errors={errors}
                                 />
                             )}
@@ -197,13 +229,13 @@ export default function CentralRequestShow({
                                 <RequestSection
                                     title="Permintaan Khusus"
                                     lines={special}
-                                    canProcess={canProcess}
+                                    canProcess={canProcess && reviewing}
                                     errors={errors}
                                 />
                             )}
                             <InputError message={errors.items} />
                             <InputError message={errors.stock} />
-                            {canProcess && (
+                            {canProcess && reviewing && (
                                 <Card className="border-amber-500/30 bg-gradient-to-b from-amber-500/5 to-transparent shadow-xs">
                                     <CardContent className="space-y-4 p-5">
                                         <div className="space-y-2">
@@ -225,73 +257,16 @@ export default function CentralRequestShow({
                                                 message={errors.notes}
                                             />
                                         </div>
-                                        <div className="flex justify-end">
-                                            <Button
-                                                disabled={processing}
-                                                className="h-10 px-6 font-medium shadow-xs"
-                                            >
-                                                <CheckCircle2 className="mr-2 size-4" />
-                                                Setujui & Tandai Diproses
-                                            </Button>
-                                        </div>
+
                                     </CardContent>
                                 </Card>
                             )}
                         </>
                     )}
-                </Form>
+                </Form></RecordView>
 
-                {/* Audit Timeline */}
-                <Card className="border border-border/70 shadow-xs">
-                    <CardHeader className="border-b border-border/60 pb-3">
-                        <CardTitle className="flex items-center gap-2 font-serif text-base font-bold">
-                            <Clock className="size-4 text-amber-600 dark:text-amber-400" />
-                            Riwayat Perubahan & Audit Trail
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3 pt-4">
-                        {purchaseRequest.status_histories.map((history) => (
-                            <div
-                                key={history.id}
-                                className="flex flex-col justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 p-3.5 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center"
-                            >
-                                <div className="space-y-0.5">
-                                    <div className="flex items-center gap-2">
-                                        <span className="size-2 rounded-full bg-amber-500" />
-                                        <p className="text-xs font-semibold text-foreground">
-                                            {history.from_status
-                                                ? `${requestStatusLabel(history.from_status)} → ${requestStatusLabel(history.to_status)}`
-                                                : requestStatusLabel(
-                                                      history.to_status,
-                                                  )}
-                                        </p>
-                                    </div>
-                                    <p className="pl-4 text-[11px] text-muted-foreground">
-                                        Diproses oleh:{' '}
-                                        <strong className="text-foreground">
-                                            {history.changer?.name ?? 'Sistem'}
-                                        </strong>
-                                        {history.notes
-                                            ? ` · "${history.notes}"`
-                                            : ''}
-                                    </p>
-                                </div>
-                                <time className="font-mono text-[11px] text-muted-foreground">
-                                    {new Date(
-                                        history.created_at,
-                                    ).toLocaleString('id-ID', {
-                                        day: 'numeric',
-                                        month: 'short',
-                                        year: 'numeric',
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                    })}
-                                </time>
-                            </div>
-                        ))}
-                    </CardContent>
-                </Card>
-            </main>
+                <TimelineCard events={timeline} />
+            </PageDrawer>
         </>
     );
 }
@@ -404,23 +379,23 @@ function RequestSection({
 
             <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-border/60 bg-muted/40 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                <th className="w-10 px-3.5 py-2.5 text-center">#</th>
-                                <th className="px-3.5 py-2.5">
+                    <Table className="w-full text-left text-sm">
+                        <TableHeader>
+                            <TableRow className="border-b border-border/60 bg-muted/40 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                                <TableHead className="w-10 px-3.5 py-2.5 text-center">#</TableHead>
+                                <TableHead className="px-3.5 py-2.5">
                                     {isSpecial ? 'Item / Permintaan Khusus' : 'Barang / SKU'}
-                                </th>
+                                </TableHead>
                                 {!isSpecial && (
-                                    <th className="px-3.5 py-2.5">Info Stok Toko</th>
+                                    <TableHead className="px-3.5 py-2.5">Info Stok Toko</TableHead>
                                 )}
-                                <th className="px-3.5 py-2.5 text-center">Diminta</th>
-                                <th className="px-3.5 py-2.5">
+                                <TableHead className="px-3.5 py-2.5 text-center">Diminta</TableHead>
+                                <TableHead className="px-3.5 py-2.5">
                                     {canProcess ? 'Keputusan Disetujui' : 'Status Persetujuan'}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/50">
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody className="divide-y divide-border/50">
                             {lines.map((line, idx) =>
                                 line.type === 'STOCK' ? (
                                     <StockItemRow
@@ -442,8 +417,8 @@ function RequestSection({
                                     />
                                 ),
                             )}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
             </CardContent>
         </Card>
@@ -484,12 +459,12 @@ function StockItemRow({
     const remainderRejected = Math.max(0, requested - approvedQty);
 
     return (
-        <tr className="transition-colors hover:bg-muted/15">
-            <td className="w-10 px-3.5 py-3 text-center font-mono text-xs text-muted-foreground">
+        <TableRow className="transition-colors hover:bg-muted/15">
+            <TableCell className="w-10 px-3.5 py-3 text-center font-mono text-xs text-muted-foreground">
                 {index + 1}
-            </td>
-            <td className="px-3.5 py-3">
-                <input
+            </TableCell>
+            <TableCell className="px-3.5 py-3">
+                <Input
                     type="hidden"
                     name={`items[${line.id}][id]`}
                     value={line.id}
@@ -528,8 +503,8 @@ function StockItemRow({
                         </div>
                     </div>
                 </div>
-            </td>
-            <td className="px-3.5 py-3 whitespace-nowrap">
+            </TableCell>
+            <TableCell className="px-3.5 py-3 whitespace-nowrap">
                 <div className="flex items-center gap-3 text-xs">
                     <div>
                         <span className="block text-[10px] text-muted-foreground">
@@ -564,16 +539,16 @@ function StockItemRow({
                         </span>
                     </div>
                 </div>
-            </td>
-            <td className="px-3.5 py-3 text-center whitespace-nowrap">
+            </TableCell>
+            <TableCell className="px-3.5 py-3 text-center whitespace-nowrap">
                 <Badge
                     variant="outline"
                     className="font-mono text-xs font-semibold px-2 py-0.5"
                 >
                     {formatQuantity(requested)} {line.unit.symbol}
                 </Badge>
-            </td>
-            <td className="px-3.5 py-3">
+            </TableCell>
+            <TableCell className="px-3.5 py-3">
                 {canProcess ? (
                     <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -695,17 +670,17 @@ function StockItemRow({
                             </div>
                         </div>
 
-                        <input
+                        <Input
                             type="hidden"
                             name={`items[${line.id}][approved_quantity]`}
                             value={approvedQty}
                         />
-                        <input
+                        <Input
                             type="hidden"
                             name={`items[${line.id}][bank_quantity]`}
                             value="0"
                         />
-                        <input
+                        <Input
                             type="hidden"
                             name={`items[${line.id}][decision]`}
                             value={approvedQty > 0 ? 'APPROVED' : 'REJECTED'}
@@ -749,8 +724,8 @@ function StockItemRow({
                         )}
                     </div>
                 )}
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }
 
@@ -808,12 +783,12 @@ function SpecialItemRow({
                 : 'APPROVED';
 
     return (
-        <tr className="transition-colors hover:bg-muted/15">
-            <td className="w-10 px-3.5 py-3 text-center font-mono text-xs text-muted-foreground align-top sm:align-middle">
+        <TableRow className="transition-colors hover:bg-muted/15">
+            <TableCell className="w-10 px-3.5 py-3 text-center font-mono text-xs text-muted-foreground align-top sm:align-middle">
                 {index + 1}
-            </td>
-            <td className="px-3.5 py-3">
-                <input
+            </TableCell>
+            <TableCell className="px-3.5 py-3">
+                <Input
                     type="hidden"
                     name={`items[${line.id}][id]`}
                     value={line.id}
@@ -875,16 +850,16 @@ function SpecialItemRow({
                         )}
                     </div>
                 </div>
-            </td>
-            <td className="px-3.5 py-3 text-center whitespace-nowrap align-top sm:align-middle">
+            </TableCell>
+            <TableCell className="px-3.5 py-3 text-center whitespace-nowrap align-top sm:align-middle">
                 <Badge
                     variant="outline"
                     className="font-mono text-xs font-semibold px-2 py-0.5"
                 >
                     {formatQuantity(requested)} {line.unit.symbol}
                 </Badge>
-            </td>
-            <td className="px-3.5 py-3 align-top sm:align-middle">
+            </TableCell>
+            <TableCell className="px-3.5 py-3 align-top sm:align-middle">
                 {canProcess ? (
                     <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1122,17 +1097,17 @@ function SpecialItemRow({
                             </div>
                         </div>
 
-                        <input
+                        <Input
                             type="hidden"
                             name={`items[${line.id}][decision]`}
                             value={calculatedDecision}
                         />
-                        <input
+                        <Input
                             type="hidden"
                             name={`items[${line.id}][approved_quantity]`}
                             value={approvedQty}
                         />
-                        <input
+                        <Input
                             type="hidden"
                             name={`items[${line.id}][bank_quantity]`}
                             value={bankQty}
@@ -1195,8 +1170,8 @@ function SpecialItemRow({
                         )}
                     </div>
                 )}
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }
 
@@ -1211,36 +1186,37 @@ function RejectDialog({
     requestId: number;
     enabled: boolean;
 }) {
+    const [rejecting, setRejecting] = useState(false);
     if (!enabled) return null;
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogTrigger asChild>
+        <ConfirmationModal busy={rejecting} open={open} onOpenChange={onOpenChange}>
+            <ConfirmationTrigger asChild>
                 <Button
                     type="button"
                     variant="destructive"
                     size="sm"
                     className="h-9 shadow-xs"
                 >
-                    <XCircle className="mr-1.5 size-4" /> Tolak Permintaan
+                    <XCircle className="mr-1.5 size-4" /> Tolak
                 </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle className="font-serif text-lg font-bold">
+            </ConfirmationTrigger>
+            <ConfirmationContent>
+                <ConfirmationHeader>
+                    <ConfirmationTitle className="font-serif text-lg font-bold">
                         Tolak Seluruh Permintaan?
-                    </DialogTitle>
-                    <DialogDescription className="text-xs">
+                    </ConfirmationTitle>
+                    <ConfirmationDescription className="text-xs">
                         Semua item dalam pengajuan ini akan ditandai ditolak dan
                         toko cabang tidak dapat mengeditnya kembali.
-                    </DialogDescription>
-                </DialogHeader>
+                    </ConfirmationDescription>
+                </ConfirmationHeader>
                 <Form
                     action={`/central/requests/${requestId}/reject`}
-                    method="post"
-                    className="space-y-4"
+                    method="post" onStart={() => setRejecting(true)} onFinish={() => setRejecting(false)} onSuccess={() => onOpenChange(false)}
+                    className="flex min-h-0 flex-1 flex-col"
                 >
                     {({ processing, errors }) => (
-                        <>
+                        <><ConfirmationBody>
                             <div className="space-y-2">
                                 <Label
                                     htmlFor="reason"
@@ -1258,26 +1234,24 @@ function RejectDialog({
                                 />
                                 <InputError message={errors.reason} />
                             </div>
-                            <DialogFooter className="gap-2">
+                            </ConfirmationBody><ConfirmationFooter className="gap-2">
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={() => onOpenChange(false)}
-                                >
-                                    Batal
-                                </Button>
+                                >Tutup</Button>
                                 <Button
                                     variant="destructive"
                                     disabled={processing}
                                 >
-                                    Konfirmasi Tolak Permintaan
+                                    Konfirmasi Tolak
                                 </Button>
-                            </DialogFooter>
+                            </ConfirmationFooter>
                         </>
                     )}
                 </Form>
-            </DialogContent>
-        </Dialog>
+            </ConfirmationContent>
+        </ConfirmationModal>
     );
 }
 

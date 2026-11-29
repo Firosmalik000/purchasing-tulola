@@ -3,6 +3,7 @@
 ## Mulai setiap tugas
 
 - Baca `docs/context/README.md` dan checkpoint pemilik modul di `docs/context/checkpoint/` sebelum mengubah kode.
+- Gunakan `docs/context/module-map.md` untuk memilih source/test terkait. Baca arsip riwayat hanya bila diperlukan; status aktif berada di checkpoint pemilik.
 - Periksa `git status --short`. Pertahankan perubahan pengguna yang sudah ada; jangan melakukan reset atau mengikutsertakan perubahan itu sebagai hasil tugas sendiri.
 - Cocokkan checkpoint dengan source saat ini. Jika berbeda, jelaskan selisihnya dan perbarui dokumentasi berdasarkan bukti, tanpa mengarang keputusan produk.
 - Gunakan skill global kantor yang relevan bila tersedia: `project-governance`, `laravel-suite`, `backend-engineering`, `frontend-craft`, `code-quality`, dan `security-engineering`. Dokumentasi repositori tetap bisa dipakai tanpa instalasi skill tersebut.
@@ -11,6 +12,7 @@
 
 - Backend: route/middleware, Form Request dan policy, controller, action/service, lalu Eloquent. Ikuti pola modul yang disentuh; jangan menambahkan repository layer hanya untuk memenuhi pola skill generik.
 - Frontend: Inertia React, TypeScript, Tailwind, dan komponen lokal. Gunakan Bun serta `bun.lock` untuk dependensi frontend.
+- Pertahankan entry Inertia di `resources/js/pages/`. Bagian halaman besar yang khusus fitur masuk `resources/js/features/<fitur>/`; komponen lintas fitur tetap di `components/`. Hindari layer atau pemecahan file tanpa tanggung jawab yang jelas.
 - Pertahankan aturan bisnis dalam checkpoint. Kuantitas dan nilai uang saat ini berupa integer; jangan mengganti ke pecahan atau desimal tanpa keputusan pemilik proyek.
 - Otorisasi dan batas status harus ditegakkan di server, termasuk untuk super admin. Pertahankan transaksi, locking, alokasi penerimaan, dan audit mutasi stok.
 - Jangan menjalankan migrasi pada database aplikasi, seeding, atau penghapusan data tanpa otorisasi yang sesuai. Migrasi pada SQLite in-memory oleh feature test adalah bagian pemeriksaan otomatis.

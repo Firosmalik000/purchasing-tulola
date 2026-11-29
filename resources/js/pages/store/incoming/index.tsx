@@ -1,3 +1,7 @@
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { router } from '@inertiajs/react';
+import { DataTableRow } from '@/components/common/data-table-row';
 import { Form, Head, Link } from '@inertiajs/react';
 import { Eye, MoreHorizontal, PackageCheck } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
@@ -9,7 +13,6 @@ import {
 } from '@/components/common/pagination-links';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DateInput } from '@/components/ui/date-input';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     DropdownMenu,
@@ -112,21 +115,7 @@ export default function IncomingOrderIndex({
                                 ))}
                             </select>
 
-                            <DateInput
-                                name="date_from"
-                                defaultValue={filters.date_from}
-                                className="h-8.5 w-auto text-xs"
-                                aria-label="Tanggal mulai"
-                                title="Tanggal mulai"
-                            />
-
-                            <DateInput
-                                name="date_to"
-                                defaultValue={filters.date_to}
-                                className="h-8.5 w-auto text-xs"
-                                aria-label="Tanggal akhir"
-                                title="Tanggal akhir"
-                            />
+                            <div className="w-full min-w-0 sm:w-64"><DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} /></div>
 
                             <Button
                                 size="sm"
@@ -157,37 +146,37 @@ export default function IncomingOrderIndex({
                 ) : (
                     <Card className="overflow-hidden border border-border/70 shadow-2xs">
                         <div className="overflow-x-auto">
-                            <table className="w-full border-collapse text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
-                                        <th className="w-12 px-3 py-2.5 text-center">
+                            <Table className="w-full border-collapse text-left text-xs">
+                                <TableHeader>
+                                    <TableRow className="border-b border-border/60 bg-muted/30 font-medium text-muted-foreground">
+                                        <TableHead className="w-12 px-3 py-2.5 text-center">
                                             #
-                                        </th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Nomor Order
-                                        </th>
-                                        <th className="px-3 py-2.5">Sumber</th>
-                                        <th className="px-3 py-2.5">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5">Sumber</TableHead>
+                                        <TableHead className="px-3 py-2.5">
                                             Estimasi Kedatangan
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Dialokasikan
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Diterima
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Sisa (Outstanding)
-                                        </th>
-                                        <th className="px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="px-3 py-2.5 text-center">
                                             Status
-                                        </th>
-                                        <th className="w-16 px-3 py-2.5 text-center">
+                                        </TableHead>
+                                        <TableHead className="w-16 px-3 py-2.5 text-center">
                                             Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border/40">
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-border/40">
                                     {orders.data.map((order, idx) => {
                                         const isComplete =
                                             Number(
@@ -198,28 +187,28 @@ export default function IncomingOrderIndex({
                                             'PARTIALLY_RECEIVED',
                                         ].includes(order.status);
                                         return (
-                                            <tr
+                                            <DataTableRow
                                                 key={order.id}
                                                 className="transition-colors hover:bg-muted/30"
-                                            >
-                                                <td className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                             onOpen={() => router.get(`/store/incoming/${order.id}?store_id=${selectedStoreId}`)}>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
                                                     {(currentPage - 1) *
                                                         perPage +
                                                         idx +
                                                         1}
-                                                </td>
-                                                <td className="px-3 py-2.5">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5">
                                                     <Link
                                                         href={`/store/incoming/${order.id}?store_id=${selectedStoreId}`}
                                                         className="font-mono font-bold text-foreground hover:text-primary hover:underline"
                                                     >
                                                         {order.number}
                                                     </Link>
-                                                </td>
-                                                <td className="px-3 py-2.5 font-medium text-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 font-medium text-foreground">
                                                     Purchasing Pusat
-                                                </td>
-                                                <td className="px-3 py-2.5 text-muted-foreground">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-muted-foreground">
                                                     {order.expected_date
                                                         ? new Date(
                                                               order.expected_date,
@@ -232,18 +221,18 @@ export default function IncomingOrderIndex({
                                                               },
                                                           )
                                                         : '-'}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center font-mono font-semibold">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono font-semibold">
                                                     {formatQuantity(
                                                         order.ordered_quantity,
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">
                                                     {formatQuantity(
                                                         order.received_quantity,
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center font-mono font-bold">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center font-mono font-bold">
                                                     {isComplete ? (
                                                         <Badge
                                                             variant="outline"
@@ -258,13 +247,13 @@ export default function IncomingOrderIndex({
                                                             )}
                                                         </span>
                                                     )}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <OrderStatusBadge
                                                         status={order.status}
                                                     />
-                                                </td>
-                                                <td className="px-3 py-2.5 text-center">
+                                                </TableCell>
+                                                <TableCell className="px-3 py-2.5 text-center">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger
                                                             asChild
@@ -306,12 +295,12 @@ export default function IncomingOrderIndex({
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </DataTableRow>
                                         );
                                     })}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={orders} />

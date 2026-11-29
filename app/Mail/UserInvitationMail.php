@@ -21,7 +21,7 @@ class UserInvitationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Undangan Bergabung ke Sistem Purchasing Tulola Jewelry',
+            subject: 'Undangan Bergabung ke Sistem Purchasing Tulola',
         );
     }
 

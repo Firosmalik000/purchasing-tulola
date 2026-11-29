@@ -13,10 +13,13 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Models\Store;
+use App\Models\StoreStock;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class BankRequestTest extends TestCase
@@ -71,6 +74,8 @@ class BankRequestTest extends TestCase
     {
         $admin = User::factory()->centralAdmin()->create();
         [$request, $stockLine, $specialLine] = $this->submittedRequest();
+        $central = Store::factory()->create(['code' => 'HO-JKT']);
+        StoreStock::create(['store_id' => $central->id, 'item_id' => $stockLine->item_id, 'quantity' => 10]);
 
         $this->actingAs($admin)->post(route('central.requests.process', $request), [
             'items' => [
@@ -292,7 +297,7 @@ class BankRequestTest extends TestCase
         $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
         // Professional report header metadata
         $this->assertStringContainsString('LAPORAN DATA BANK PERMINTAAN BARANG (SPECIAL ORDER)', $content);
-        $this->assertStringContainsString('Tulola Jewelry — Central Purchasing System', $content);
+        $this->assertStringContainsString('Tulola — Central Purchasing System', $content);
         $this->assertStringContainsString('No. Permintaan (PR)', $content);
         $this->assertStringContainsString('Custom Jewelry Box', $content);
         $this->assertStringContainsString('Total Kuantitas:', $content);
@@ -314,6 +319,22 @@ class BankRequestTest extends TestCase
         $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $this->assertStringContainsString('bank-permintaan-tulola-', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringEndsWith('.xlsx', (string) $response->headers->get('Content-Disposition'));
+        $path = tempnam(sys_get_temp_dir(), 'bank-excel-');
+        try {
+            file_put_contents($path, $response->streamedContent());
+            $workbook = IOFactory::load($path);
+            $sheet = $workbook->getActiveSheet();
+            $range = Coordinate::rangeBoundaries($sheet->getAutoFilter()->getRange());
+            $this->assertSame(1, $range[1][1] - $range[0][1]);
+            $this->assertSame(12, $sheet->getCell('K'.($range[0][1] + 1))->getValue());
+            $this->assertSame('Bespoke Diamond Box', $sheet->getCell('H'.($range[0][1] + 1))->getValue());
+            $this->assertTrue($sheet->getPageSetup()->getFitToPage());
+            $this->assertSame([1, $range[0][1]], $sheet->getPageSetup()->getRowsToRepeatAtTop());
+            $this->assertStringContainsString('Halaman &P / &N', $sheet->getHeaderFooter()->getOddFooter());
+            $workbook->disconnectWorksheets();
+        } finally {
+            unlink($path);
+        }
     }
 
     public function test_bank_requests_filters_support_dmy_date_format(): void
@@ -341,6 +362,21 @@ class BankRequestTest extends TestCase
                 ->has('items.data', 1)
                 ->where('items.data.0.name', 'Special Display Showcase')
             );
+    }
+
+    public function test_bank_summary_matches_all_filtered_results_instead_of_unfiltered_queue(): void
+    {
+        $admin = User::factory()->centralAdmin()->create();
+        [, , $first] = $this->submittedRequest('SCOPE-A', 'Selected Display');
+        [, , $other] = $this->submittedRequest('SCOPE-B', 'Other Display');
+        $first->update(['status' => PurchaseRequestItemStatus::BANK_PERMINTAAN, 'bank_quantity' => 2]);
+        $other->update(['status' => PurchaseRequestItemStatus::BANK_PERMINTAAN, 'bank_quantity' => 3]);
+        $this->actingAs($admin)->get(route('central.bank-requests.index', ['keyword' => 'Selected', 'per_page' => 15]))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('items.total', 1)
+            ->where('stats.total_items', 1)
+            ->where('stats.total_quantity', 2)
+            ->where('stats.total_stores', 1));
     }
 
     /** @return array{PurchaseRequest, PurchaseRequestItem, PurchaseRequestItem} */

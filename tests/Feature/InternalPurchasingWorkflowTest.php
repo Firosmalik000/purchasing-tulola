@@ -146,6 +146,7 @@ class InternalPurchasingWorkflowTest extends TestCase
     public function test_cancelling_draft_order_does_not_change_approved_request(): void
     {
         Mail::fake();
+        $central = Store::factory()->create(['code' => 'HO-JKT']);
         $store = Store::factory()->create(['code' => 'CANCEL']);
         $admin = User::factory()->create(['role' => UserRole::CENTRAL_ADMIN]);
         $pic = User::factory()->create(['role' => UserRole::STORE_PIC]);
@@ -155,6 +156,7 @@ class InternalPurchasingWorkflowTest extends TestCase
             'sku' => 'CXL-001', 'name' => 'Item Batal',
             'item_category_id' => $category->id, 'unit_id' => $unit->id, 'is_active' => true,
         ]);
+        StoreStock::create(['store_id' => $central->id, 'item_id' => $item->id, 'quantity' => 1]);
         $request = PurchaseRequest::factory()->submitted()->create([
             'store_id' => $store->id, 'requested_by' => $pic->id,
         ]);
