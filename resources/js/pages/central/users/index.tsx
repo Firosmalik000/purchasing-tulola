@@ -804,6 +804,13 @@ export default function UserIndex({ auth, users, stores, roles }: Props) {
     );
 }
 
+UserIndex.layout = {
+    breadcrumbs: [
+        { title: 'Portal Pusat', href: '/central/dashboard' },
+        { title: 'Pengguna', href: '/central/users' },
+    ],
+};
+
 function AssignmentForm({
     userId,
     stores,

@@ -3,7 +3,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { router } from '@inertiajs/react';
 import { DataTableRow } from '@/components/common/data-table-row';
 import { Form, Head, Link } from '@inertiajs/react';
-import { Eye, MoreHorizontal, PackageCheck } from 'lucide-react';
+import { Eye, MoreHorizontal, PackageCheck, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/common/empty-state';
 import { OrderStatusBadge } from '@/components/common/order-status-badge';
 import { PageHeader } from '@/components/common/page-header';
@@ -45,8 +46,10 @@ type Props = {
     stores: Store[];
     selectedStoreId: number;
     statuses: { value: string; label: string }[];
+    statusCounts?: Record<string, number>;
     filters: {
         status: string;
+        keyword?: string;
         date_from?: string;
         date_to?: string;
     };
@@ -57,10 +60,13 @@ export default function IncomingOrderIndex({
     stores,
     selectedStoreId,
     statuses,
+    statusCounts = {},
     filters,
 }: Props) {
+    const activeStatus = filters.status || 'ALL';
+
     const hasActiveFilters = Boolean(
-        filters.status || filters.date_from || filters.date_to,
+        (activeStatus && activeStatus !== 'ALL') || filters.keyword || filters.date_from || filters.date_to,
     );
 
     const selectClass =
@@ -68,6 +74,23 @@ export default function IncomingOrderIndex({
 
     const currentPage = orders.current_page || 1;
     const perPage = orders.per_page || 15;
+
+    const handleTabChange = (status: string) => {
+        router.get(
+            '/store/incoming',
+            {
+                store_id: selectedStoreId || undefined,
+                keyword: filters.keyword || undefined,
+                status: status === 'ALL' ? undefined : status,
+                date_from: filters.date_from || undefined,
+                date_to: filters.date_to || undefined,
+            },
+            {
+                preserveState: true,
+                replace: true,
+            },
+        );
+    };
 
     return (
         <>
@@ -83,6 +106,22 @@ export default function IncomingOrderIndex({
                             method="get"
                             className="flex flex-wrap items-center gap-2.5"
                         >
+                            {activeStatus !== 'ALL' && (
+                                <input
+                                    type="hidden"
+                                    name="status"
+                                    value={activeStatus}
+                                />
+                            )}
+                            <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
+                                <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+                                <Input
+                                    name="keyword"
+                                    defaultValue={filters.keyword ?? ''}
+                                    placeholder="Cari nomor order atau PR..."
+                                    className="h-8.5 pl-8 text-xs"
+                                />
+                            </div>
                             {stores.length > 1 && (
                                 <select
                                     name="store_id"
@@ -97,23 +136,6 @@ export default function IncomingOrderIndex({
                                     ))}
                                 </select>
                             )}
-
-                            <select
-                                name="status"
-                                defaultValue={filters.status}
-                                className={selectClass}
-                                aria-label="Filter status order"
-                            >
-                                <option value="">Semua Status Order</option>
-                                {statuses.map((status) => (
-                                    <option
-                                        key={status.value}
-                                        value={status.value}
-                                    >
-                                        {status.label}
-                                    </option>
-                                ))}
-                            </select>
 
                             <div className="w-full min-w-0 sm:w-64"><DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} /></div>
 
@@ -137,14 +159,60 @@ export default function IncomingOrderIndex({
                     </CardContent>
                 </Card>
 
-                {orders.data.length === 0 ? (
-                    <EmptyState
-                        icon={PackageCheck}
-                        title="Belum ada order untuk toko cabang ini"
-                        description="Order otomatis muncul setelah permintaan disetujui pusat. Status proses, pengiriman, dan penerimaan dapat dipantau dari sini."
-                    />
-                ) : (
-                    <Card className="overflow-hidden border border-border/70 shadow-2xs">
+                <Card className="overflow-hidden border border-border/70 shadow-2xs">
+                    <div
+                        role="tablist"
+                        aria-label="Filter status order"
+                        className="flex scrollbar-none overflow-x-auto border-b border-border/60 bg-muted/20 px-2 whitespace-nowrap"
+                    >
+                        {[
+                            { value: 'ALL', label: 'Semua', count: statusCounts.ALL ?? 0 },
+                            ...statuses.map((s) => ({
+                                value: s.value,
+                                label: s.label,
+                                count: statusCounts[s.value] ?? 0,
+                            })),
+                        ].map((tab) => {
+                            const isActive = activeStatus === tab.value;
+
+                            return (
+                                <button
+                                    key={tab.value}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    onClick={() => handleTabChange(tab.value)}
+                                    className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+                                        isActive
+                                            ? 'border-primary text-primary'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                                            isActive
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-muted text-muted-foreground'
+                                        }`}
+                                    >
+                                        {tab.count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {orders.data.length === 0 ? (
+                        <div className="p-4">
+                            <EmptyState
+                                icon={PackageCheck}
+                                title="Belum ada order untuk toko cabang ini"
+                                description="Order otomatis muncul setelah permintaan disetujui pusat. Status proses, pengiriman, dan penerimaan dapat dipantau dari sini."
+                            />
+                        </div>
+                    ) : (
+                        <>
                         <div className="overflow-x-auto">
                             <Table className="w-full border-collapse text-left text-xs">
                                 <TableHeader>
@@ -305,8 +373,9 @@ export default function IncomingOrderIndex({
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={orders} />
                         </div>
-                    </Card>
-                )}
+                        </>
+                    )}
+                </Card>
             </main>
         </>
     );
@@ -314,7 +383,7 @@ export default function IncomingOrderIndex({
 
 IncomingOrderIndex.layout = {
     breadcrumbs: [
-        { title: 'Portal Toko Cabang', href: '/store/dashboard' },
+        { title: 'Portal Toko', href: '/store/dashboard' },
         { title: 'Order Toko', href: '/store/incoming' },
     ],
 };

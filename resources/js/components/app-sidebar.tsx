@@ -13,7 +13,7 @@ import {
     Users,
     Warehouse,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -52,8 +52,8 @@ function CollapsibleNavGroup({
     const [isOpen, setIsOpen] = useState(hasActiveChild || defaultOpen);
 
     useEffect(() => {
-        if (hasActiveChild) setIsOpen(true);
-    }, [currentUrl, hasActiveChild]);
+        setIsOpen(hasActiveChild || defaultOpen);
+    }, [currentUrl, hasActiveChild, defaultOpen]);
 
     if (items.length === 0) return null;
 
@@ -192,6 +192,26 @@ export function AppSidebar() {
         { title: 'Order Toko', href: '/store/incoming', icon: Truck },
     ];
 
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const [canScrollUp, setCanScrollUp] = useState(false);
+    const [canScrollDown, setCanScrollDown] = useState(false);
+
+    const updateScrollHints = useCallback(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+        setCanScrollUp(el.scrollTop > 4);
+        setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+    }, []);
+
+    useEffect(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+        updateScrollHints();
+        const observer = new ResizeObserver(updateScrollHints);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [updateScrollHints]);
+
     return (
         <Sidebar
             collapsible="icon"
@@ -214,7 +234,20 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="space-y-1 py-2">
+            <div className="relative flex min-h-0 flex-1 flex-col">
+                {canScrollUp && (
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-sidebar to-transparent"
+                    />
+                )}
+                <SidebarContent
+                    ref={scrollRef}
+                    onScroll={updateScrollHints}
+                    onTransitionEnd={updateScrollHints}
+                    onAnimationEnd={updateScrollHints}
+                    className="space-y-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
                 {/* Dashboard Single Button */}
                 <div className="px-2">
                     <SidebarMenuButton
@@ -270,7 +303,16 @@ export function AppSidebar() {
                         )}
                     </>
                 )}
-            </SidebarContent>
+                </SidebarContent>
+                {canScrollDown && (
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-8 items-end justify-center bg-gradient-to-t from-sidebar via-sidebar/80 to-transparent pb-0.5"
+                    >
+                        <ChevronDown className="size-3.5 text-muted-foreground/70" />
+                    </div>
+                )}
+            </div>
 
             <SidebarFooter className="border-t border-sidebar-border/60 p-2">
                 <div className="mb-1.5 flex items-center gap-2 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
@@ -280,7 +322,7 @@ export function AppSidebar() {
                         <Building2 className="size-3 shrink-0" />
                     )}
                     <span className="truncate text-[11px] font-medium">
-                        {isStore ? 'Portal Toko Cabang' : 'Pusat Operasional'}
+                        {isStore ? 'Portal Toko' : 'Pusat Operasional'}
                     </span>
                 </div>
                 <NavUser />

@@ -12,6 +12,7 @@ use App\Models\PurchaseRequestItem;
 use App\Models\Receipt;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,31 +69,40 @@ class StoreDashboardController extends Controller
             ->count();
 
         // Trend requests and completed orders last 6 months up to selected period
+        $trendStart = $targetDate->copy()->subMonths(5)->startOfMonth();
+        $trendEnd = $monthEnd->copy();
+        $monthExpr = DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+
+        $reqTrendCounts = PurchaseRequest::query()
+            ->whereIn('store_id', $storeIds)
+            ->where('status', '!=', PurchaseRequestStatus::DRAFT)
+            ->whereBetween('created_at', [$trendStart, $trendEnd])
+            ->selectRaw("{$monthExpr} as ym, COUNT(*) as total")
+            ->groupByRaw($monthExpr)
+            ->pluck('total', 'ym');
+
+        $poTrendCounts = PurchaseOrder::query()
+            ->where('status', PurchaseOrderStatus::COMPLETED)
+            ->where(function ($query) use ($storeIds) {
+                $query->whereHas('purchaseRequest', fn ($q) => $q->whereIn('store_id', $storeIds))
+                    ->orWhereHas('items.allocations.purchaseRequestItem.purchaseRequest', fn ($q) => $q->whereIn('store_id', $storeIds));
+            })
+            ->whereBetween('created_at', [$trendStart, $trendEnd])
+            ->selectRaw("{$monthExpr} as ym, COUNT(*) as total")
+            ->groupByRaw($monthExpr)
+            ->pluck('total', 'ym');
+
         $monthlyTrend = [];
         for ($i = 5; $i >= 0; $i--) {
             $month = $targetDate->copy()->subMonths($i);
-            $mStart = $month->copy()->startOfMonth();
-            $mEnd = $month->copy()->endOfMonth();
-
-            $reqCount = PurchaseRequest::query()
-                ->whereIn('store_id', $storeIds)
-                ->where('status', '!=', PurchaseRequestStatus::DRAFT)
-                ->whereBetween('created_at', [$mStart, $mEnd])
-                ->count();
-
-            $completedOrderCount = PurchaseOrder::query()
-                ->where('status', PurchaseOrderStatus::COMPLETED)
-                ->where(function ($query) use ($storeIds) {
-                    $query->whereHas('purchaseRequest', fn ($q) => $q->whereIn('store_id', $storeIds))
-                        ->orWhereHas('items.allocations.purchaseRequestItem.purchaseRequest', fn ($q) => $q->whereIn('store_id', $storeIds));
-                })
-                ->whereBetween('created_at', [$mStart, $mEnd])
-                ->count();
+            $ym = $month->format('Y-m');
 
             $monthlyTrend[] = [
                 'month' => $month->translatedFormat('M'),
-                'requests' => $reqCount,
-                'orders' => $completedOrderCount,
+                'requests' => (int) ($reqTrendCounts[$ym] ?? 0),
+                'orders' => (int) ($poTrendCounts[$ym] ?? 0),
             ];
         }
 

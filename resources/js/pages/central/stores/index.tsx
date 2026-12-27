@@ -751,7 +751,7 @@ export default function StoreIndex({
                                                 {!activeDetailStore.users ||
                                                     activeDetailStore.users.length ===
                                                     0 ? (
-                                                    <div className="rounded-lg border border-dashed border-border/80 p-5 text-center text-xs text-muted-foreground">
+                                                    <div className="rounded-lg border border-dashed border-border/80 p-4 text-center text-xs text-muted-foreground">
                                                     Belum ada staf atau PIC yang
                                                     ditugaskan di toko cabang
                                                     ini. Gunakan formulir di
@@ -1404,3 +1404,10 @@ export default function StoreIndex({
         </>
     );
 }
+
+StoreIndex.layout = {
+    breadcrumbs: [
+        { title: 'Portal Pusat', href: '/central/dashboard' },
+        { title: 'Toko Cabang', href: '/central/stores' },
+    ],
+};

@@ -44,6 +44,18 @@ enum ManagementReportType: string
         };
     }
 
+    public function periodLabel(): string
+    {
+        return match ($this) {
+            self::PURCHASING_REQUEST, self::ORDER, self::OUTSTANDING_ORDER => 'Tanggal Order',
+            self::REQUEST_BY_STORE => 'Tanggal Permintaan',
+            self::RECEIVED_ORDER => 'Tanggal Penerimaan',
+            self::STOCK_UPDATE_HISTORY => 'Tanggal Mutasi Stok',
+            self::SPECIAL_REQUEST => 'Tanggal Item Permintaan',
+            self::STOCK_BY_STORE, self::STOCK_VS_STANDARD => 'Snapshot Posisi Stok',
+        };
+    }
+
     public function isSnapshot(): bool
     {
         return in_array($this, [self::STOCK_BY_STORE, self::STOCK_VS_STANDARD], true);

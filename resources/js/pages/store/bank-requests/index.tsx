@@ -454,3 +454,10 @@ export default function StoreBankRequestIndex({
         </>
     );
 }
+
+StoreBankRequestIndex.layout = {
+    breadcrumbs: [
+        { title: 'Portal Toko', href: '/store/dashboard' },
+        { title: 'Bank Permintaan', href: '/store/bank-requests' },
+    ],
+};

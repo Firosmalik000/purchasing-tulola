@@ -11,6 +11,26 @@ Tabel utama: users, store_user, stores, items, item_categories, units, suppliers
 
 ## Implemented current-source capability
 
+### Current working-tree reconciliation — 2026-12-23
+
+- Halaman login (`resources/js/pages/auth/login.tsx`) disederhanakan menjadi
+  layout terpusat elegan dengan latar `.welcome-ambient` yang sudah ada (menghormati
+  `prefers-reduced-motion`), tanpa top bar, badge, strip gradien biru, ikon
+  dekoratif email, maupun teks helper berulang. Kartu `bg-card/88` beraksen
+  hairline emas `#C5A059` tipis memakai `nts-logo-gold.svg` + `TULOLA`, input/tombol
+  `h-10`, label ringkas (`Email`, `Kata sandi`, `Ingat saya`, `Masuk`), placeholder
+  `nama@contoh.com`, dan footer ringkas (`Beranda` + `PT. Napak Tilas Seni`).
+- Opsi `PasskeyVerify` dihapus dari halaman login atas permintaan pemilik;
+  `passkey-verify.tsx`, `confirm-password.tsx`, `settings/security.tsx`,
+  `AuthLayout` serta konfigurasi backend passkeys tidak diubah. Kontrak form
+  Fortify, `tabIndex`, `data-test="login-button"`, alert status/error
+  (`role="status"` / `role="alert"`) dan `resetOnSuccess` tetap.
+- Verifikasi: `bun run check` lulus, `bun run test:frontend` lulus (63 pass /
+  245 expect), `php artisan test --filter=AuthenticationTest` lulus (6 passed /
+  13 assertions), dan `bun run build` lulus (2379 modul / 11,74 detik).
+  Render visual browser, mode gelap, dan pengujian interaksi passkey nyata belum
+  dilakukan pada tugas ini.
+
 ### Current working-tree reconciliation — 2026-11-29
 
 - Gate koreksi nama: composer ci:check exit 0; 217 feature / 2883 assertions dan

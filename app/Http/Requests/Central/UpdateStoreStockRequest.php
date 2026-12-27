@@ -17,13 +17,21 @@ class UpdateStoreStockRequest extends FormRequest
     /** @return array<string, array<mixed>> */
     public function rules(): array
     {
+        $minQuantity = $this->input('movement_type') === StockMovementType::STOCK_IN->value ? 'min:1' : 'min:0';
+
         return [
             'store_id' => ['required', Rule::exists('stores', 'id')->where('is_active', true)],
             'item_id' => ['required', Rule::exists('items', 'id')->where('is_active', true)],
-            'quantity' => ['required', 'integer', 'min:0'],
+            'quantity' => ['required', 'integer', $minQuantity],
             'supplier_id' => ['nullable', Rule::exists('suppliers', 'id')->where('is_active', true)],
             'unit_cost' => ['nullable', 'integer', 'min:0'],
-            'movement_type' => ['required', Rule::in([StockMovementType::MANUAL_UPDATE->value, StockMovementType::OPENING_BALANCE->value, StockMovementType::CORRECTION->value, StockMovementType::OTHER->value])],
+            'movement_type' => ['required', Rule::in([
+                StockMovementType::STOCK_IN->value,
+                StockMovementType::MANUAL_UPDATE->value,
+                StockMovementType::OPENING_BALANCE->value,
+                StockMovementType::CORRECTION->value,
+                StockMovementType::OTHER->value,
+            ])],
             'reason' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];

@@ -214,7 +214,7 @@ export default function StoreDashboard({
                         </CardHeader>
                         <CardContent className="p-0">
                             {recentRequests.length === 0 ? (
-                                <div className="p-6 text-center text-xs text-muted-foreground">
+                                <div className="p-4 text-center text-xs text-muted-foreground">
                                     Belum ada permintaan pembelian.
                                 </div>
                             ) : (
@@ -275,11 +275,11 @@ export default function StoreDashboard({
                         </CardHeader>
                         <CardContent className="p-0">
                             {recentReceipts.length === 0 ? (
-                                <div className="p-6 text-center text-xs text-muted-foreground">
+                                <div className="p-4 text-center text-xs text-muted-foreground">
                                     Belum ada catatan penerimaan barang.
                                 </div>
                             ) : (
-                                <div className="p-5"><Timeline label="Riwayat Penerimaan Paket" events={recentReceipts.map((receipt) => ({
+                                <div className="p-4"><Timeline label="Riwayat Penerimaan Paket" events={recentReceipts.map((receipt) => ({
                                     id: receipt.id, title: receipt.number, occurred_at: receipt.received_at,
                                     document: receipt.purchase_order?.number,
                                     content: <Badge variant="outline">{receipt.status}</Badge>,
@@ -295,7 +295,7 @@ export default function StoreDashboard({
 
 StoreDashboard.layout = {
     breadcrumbs: [
-        { title: 'Portal Toko Cabang', href: '/store/dashboard' },
+        { title: 'Portal Toko', href: '/store/dashboard' },
         { title: 'Dashboard', href: '/store/dashboard' },
     ],
 };

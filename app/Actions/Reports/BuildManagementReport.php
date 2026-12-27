@@ -50,6 +50,7 @@ class BuildManagementReport
             'title' => $type->label(),
             'description' => $type->description(),
             'is_snapshot' => $type->isSnapshot(),
+            'period_label' => $type->periodLabel(),
             'period' => $type->isSnapshot() ? 'Posisi '.now()->format('d/m/Y H:i') : $this->date($filters['date_from']).' - '.$this->date($filters['date_to']),
             'generated_at' => now()->timezone('Asia/Jakarta')->format('d/m/Y H:i').' WIB',
             'generated_by' => auth()->user()->name ?? 'Sistem',
@@ -58,6 +59,7 @@ class BuildManagementReport
             'rows' => $content['rows'],
             'summary' => $content['summary'] ?? [],
             'context' => array_merge([
+                'Dasar Periode' => $type->periodLabel(),
                 'Cakupan Toko' => $store ? $store->code.' — '.$store->name : 'Semua Toko',
                 'Kategori Barang' => $category ? $category->code.' — '.$category->name : 'Semua Kategori',
             ], $content['context'] ?? []),
@@ -350,8 +352,15 @@ class BuildManagementReport
     {
         $query = StoreStockStandard::query()->with(['store:id,code,name', 'item:id,sku,name,item_category_id,unit_id', 'item.unit:id,symbol']);
         $this->applyStockFilters($query, $filters);
-        $stocks = StoreStock::query()->get()->keyBy(fn ($stock) => $stock->store_id.'-'.$stock->item_id);
-        $rows = $query->get()->map(function ($standard) use ($stocks): array {
+        $standards = $query->get();
+        $stocks = $standards->isEmpty()
+            ? collect()
+            : StoreStock::query()
+                ->whereIn('store_id', $standards->pluck('store_id')->unique()->all())
+                ->whereIn('item_id', $standards->pluck('item_id')->unique()->all())
+                ->get(['store_id', 'item_id', 'quantity'])
+                ->keyBy(fn ($stock) => $stock->store_id.'-'.$stock->item_id);
+        $rows = $standards->map(function ($standard) use ($stocks): array {
             $stock = (int) data_get($stocks->get($standard->store_id.'-'.$standard->item_id), 'quantity', 0);
             $target = $standard->standard_quantity;
             $difference = $stock - $target;

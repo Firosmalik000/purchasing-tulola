@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Item;
 use App\Models\Store;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class CriticalStockService
 {
@@ -30,54 +30,67 @@ class CriticalStockService
             return ['count' => 0, 'items' => []];
         }
 
-        $items = Item::query()
-            ->where('is_active', true)
-            ->with([
-                'unit:id,symbol,name',
-                'stocks' => fn ($q) => $q->where('store_id', $centralStore->id),
-                'stockStandards' => fn ($q) => $q->where('store_id', $centralStore->id),
-            ])
-            ->get();
+        $storeId = (int) $centralStore->id;
+        $currentExpr = 'COALESCE(ss.quantity, 0)';
+        $minExpr = 'COALESCE(std.min_quantity, items.min_stock, 0)';
+        $targetExpr = "CASE WHEN std.standard_quantity IS NOT NULL AND std.standard_quantity > 0 THEN std.standard_quantity ELSE COALESCE(items.target_stock, {$minExpr}) END";
+        $deficitExpr = "CASE WHEN ({$targetExpr}) > ({$currentExpr}) THEN ({$targetExpr}) - ({$currentExpr}) ELSE 0 END";
 
-        $criticalList = collect();
+        $baseQuery = DB::table('items')
+            ->leftJoin('store_stocks as ss', function ($join) use ($storeId): void {
+                $join->on('ss.item_id', '=', 'items.id')
+                    ->where('ss.store_id', '=', $storeId);
+            })
+            ->leftJoin('store_stock_standards as std', function ($join) use ($storeId): void {
+                $join->on('std.item_id', '=', 'items.id')
+                    ->where('std.store_id', '=', $storeId);
+            })
+            ->where('items.is_active', true)
+            ->whereRaw("({$minExpr}) > 0 AND ({$currentExpr}) <= ({$minExpr})");
 
-        foreach ($items as $item) {
-            $currentQty = (int) ($item->stocks->first()->quantity ?? 0);
-            $storeStandard = $item->stockStandards->first();
+        $count = (int) (clone $baseQuery)->count('items.id');
 
-            // Effective min: custom store min_quantity if set, otherwise item global min_stock
-            $minQty = $storeStandard?->min_quantity !== null
-                ? (int) $storeStandard->min_quantity
-                : (int) ($item->min_stock ?? 0);
-
-            // Effective target: custom store standard_quantity if set, otherwise item global target_stock
-            $targetQty = $storeStandard?->standard_quantity !== null && (int) $storeStandard->standard_quantity > 0
-                ? (int) $storeStandard->standard_quantity
-                : (int) ($item->target_stock ?? $minQty);
-
-            // Critical when minQty > 0 and currentQty <= minQty
-            if ($minQty > 0 && $currentQty <= $minQty) {
-                $criticalList->push([
-                    'item_id' => $item->id,
-                    'name' => $item->name,
-                    'sku' => $item->sku,
-                    'unit' => $item->unit->symbol ?? 'pcs',
-                    'store_id' => $centralStore->id,
-                    'store_code' => $centralStore->code,
-                    'store_name' => $centralStore->name,
-                    'current_stock' => $currentQty,
-                    'min_stock' => $minQty,
-                    'target_stock' => $targetQty,
-                    'deficit' => max($targetQty - $currentQty, 0),
-                ]);
-            }
+        if ($limit <= 0 || $count === 0) {
+            return [
+                'count' => $count,
+                'items' => [],
+            ];
         }
 
-        $sorted = $criticalList->sortByDesc('deficit')->values();
+        $rows = $baseQuery
+            ->leftJoin('units', 'units.id', '=', 'items.unit_id')
+            ->select([
+                'items.id as item_id',
+                'items.name',
+                'items.sku',
+                'units.symbol as unit',
+            ])
+            ->selectRaw("({$currentExpr}) as current_stock")
+            ->selectRaw("({$minExpr}) as min_stock")
+            ->selectRaw("({$targetExpr}) as target_stock")
+            ->selectRaw("({$deficitExpr}) as deficit")
+            ->orderByDesc('deficit')
+            ->orderBy('items.id')
+            ->limit($limit)
+            ->get();
+
+        $items = $rows->map(fn (object $row): array => [
+            'item_id' => (int) $row->item_id,
+            'name' => (string) $row->name,
+            'sku' => (string) $row->sku,
+            'unit' => (string) ($row->unit ?? 'pcs'),
+            'store_id' => $centralStore->id,
+            'store_code' => $centralStore->code,
+            'store_name' => $centralStore->name,
+            'current_stock' => (int) $row->current_stock,
+            'min_stock' => (int) $row->min_stock,
+            'target_stock' => (int) $row->target_stock,
+            'deficit' => (int) $row->deficit,
+        ])->all();
 
         return [
-            'count' => $sorted->count(),
-            'items' => $sorted->take($limit)->all(),
+            'count' => $count,
+            'items' => $items,
         ];
     }
 }

@@ -43,7 +43,7 @@ export default function DeleteUser() {
                             Hapus akun
                         </Button>
                     </ConfirmationTrigger>
-                    <ConfirmationContent className="gap-4 p-5">
+                    <ConfirmationContent className="gap-3 p-4">
                         <ConfirmationTitle>
                             Apakah Anda yakin ingin menghapus akun Anda?
                         </ConfirmationTitle>

@@ -42,8 +42,8 @@ class ItemController extends Controller
                     }
                 })
                 ->orderBy('name')->paginate(Paging::perPage($request))->withQueryString(),
-            'categories' => ItemCategory::query()->orderBy('name')->get(),
-            'units' => Unit::query()->orderBy('name')->get(),
+            'categories' => ItemCategory::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
+            'units' => Unit::query()->orderBy('name')->get(['id', 'name', 'symbol', 'is_active']),
             'filters' => [
                 'search' => $search,
                 'category_id' => $categoryId ? (string) $categoryId : '',

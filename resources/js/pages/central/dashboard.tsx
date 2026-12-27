@@ -170,7 +170,7 @@ export default function CentralDashboard({
                                 </CardTitle>
                             </div>
                         </CardHeader>
-                        <CardContent className="pt-5">
+                        <CardContent className="pt-3.5">
                             <StatusProgressChart items={requestStatusDist} />
 
                             <div className="mt-5 rounded-lg border border-border/60 bg-muted/20 p-3">
@@ -219,7 +219,7 @@ export default function CentralDashboard({
                         </CardHeader>
                         <CardContent className="p-0">
                             {recentRequests.length === 0 ? (
-                                <div className="p-6 text-center text-xs text-muted-foreground">
+                                <div className="p-4 text-center text-xs text-muted-foreground">
                                     Belum ada permintaan pembelian diajukan.
                                 </div>
                             ) : (
@@ -290,7 +290,7 @@ export default function CentralDashboard({
                         </CardHeader>
                         <CardContent className="p-0">
                             {recentOrders.length === 0 ? (
-                                <div className="p-6 text-center text-xs text-muted-foreground">
+                                <div className="p-4 text-center text-xs text-muted-foreground">
                                     Belum ada pesanan pembelian dibuat.
                                 </div>
                             ) : (

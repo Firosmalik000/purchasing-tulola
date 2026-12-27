@@ -39,6 +39,7 @@ import { useEffect, useState } from 'react';
 type RequestItem = {
     id: number;
     type: 'STOCK' | 'SPECIAL';
+    item_id?: number | null;
     item: { sku: string; name: string } | null;
     name: string | null;
     description: string | null;
@@ -80,7 +81,7 @@ type Props = {
     timeline: TimelineEvent[];
     canProcess: boolean;
     canReject: boolean;
-    stockChecks: { item_id: number; name: string; requested: number; available: number }[];
+    stockChecks: { item_id: number; name: string; requested: number; available: number; physical?: number }[];
     relatedOrders: { id: number; number: string }[];
 };
 
@@ -168,7 +169,7 @@ export default function CentralRequestShow({
 
                 {/* Metadata Card */}
                 <Card className="border border-border/70 shadow-xs">
-                    <CardContent className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4">
+                    <CardContent className="grid gap-3 p-3.5 sm:grid-cols-2 xl:grid-cols-4">
                         <Info
                             label="Diajukan Oleh (PIC)"
                             value={purchaseRequest.requester.name}
@@ -213,7 +214,7 @@ export default function CentralRequestShow({
                 <RecordView readOnly={!reviewing}><Form key={reviewing ? "review" : "detail"}
                     action={`/central/requests/${purchaseRequest.id}/process`}
                     method="post"
-                    className="space-y-6"
+                    className="space-y-3.5"
                     id="process-request" onBefore={() => { if (stockBlocked) return false; if (!approveOpen) { setApproveOpen(true); return false; } return true; }} onStart={() => setProcessing(true)} onFinish={() => setProcessing(false)} onSuccess={() => { setReviewing(false); setApproveOpen(false); }} onError={(errors) => setApprovalError(Object.values(errors)[0] || 'Persetujuan gagal.')}>
                     {({ processing, errors }) => (
                         <>
@@ -223,6 +224,7 @@ export default function CentralRequestShow({
                                     lines={regular}
                                     canProcess={canProcess && reviewing}
                                     errors={errors}
+                                    stockChecks={stockChecks}
                                 />
                             )}
                             {special.length > 0 && (
@@ -237,7 +239,7 @@ export default function CentralRequestShow({
                             <InputError message={errors.stock} />
                             {canProcess && reviewing && (
                                 <Card className="border-amber-500/30 bg-gradient-to-b from-amber-500/5 to-transparent shadow-xs">
-                                    <CardContent className="space-y-4 p-5">
+                                    <CardContent className="space-y-3 p-3.5">
                                         <div className="space-y-2">
                                             <Label
                                                 htmlFor="notes"
@@ -281,11 +283,13 @@ function RequestSection({
     lines,
     canProcess,
     errors,
+    stockChecks = [],
 }: {
     title: string;
     lines: RequestItem[];
     canProcess: boolean;
     errors: Record<string, string>;
+    stockChecks?: { item_id: number; name: string; requested: number; available: number; physical?: number }[];
 }) {
     const isSpecial = lines.some((l) => l.type === 'SPECIAL');
     const [bulkAction, setBulkAction] = useState<BulkAction>(null);
@@ -303,7 +307,7 @@ function RequestSection({
                     ) : (
                         <Boxes className="size-4 shrink-0 text-muted-foreground" />
                     )}
-                    <CardTitle className="font-serif text-base font-bold tracking-tight">
+                    <CardTitle className="text-sm font-semibold tracking-tight">
                         {title} ({lines.length} Item)
                     </CardTitle>
                     <Badge
@@ -387,7 +391,7 @@ function RequestSection({
                                     {isSpecial ? 'Item / Permintaan Khusus' : 'Barang / SKU'}
                                 </TableHead>
                                 {!isSpecial && (
-                                    <TableHead className="px-3.5 py-2.5">Info Stok Toko</TableHead>
+                                    <TableHead className="px-3.5 py-2.5">Stok Pusat</TableHead>
                                 )}
                                 <TableHead className="px-3.5 py-2.5 text-center">Diminta</TableHead>
                                 <TableHead className="px-3.5 py-2.5">
@@ -405,6 +409,7 @@ function RequestSection({
                                         canProcess={canProcess}
                                         errors={errors}
                                         bulkAction={bulkAction}
+                                        stockCheck={stockChecks.find((check) => check.item_id === line.item_id)}
                                     />
                                 ) : (
                                     <SpecialItemRow
@@ -431,12 +436,14 @@ function StockItemRow({
     canProcess,
     errors,
     bulkAction,
+    stockCheck,
 }: {
     line: RequestItem;
     index: number;
     canProcess: boolean;
     errors: Record<string, string>;
     bulkAction: BulkAction;
+    stockCheck?: { item_id: number; name: string; requested: number; available: number; physical?: number };
 }) {
     const requested = Number(line.requested_quantity);
     const initialApproved =
@@ -475,7 +482,7 @@ function StockItemRow({
                     </div>
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-serif font-bold text-foreground">
+                            <span className="font-semibold text-foreground">
                                 {line.item?.name}
                             </span>
                             <Badge
@@ -505,39 +512,15 @@ function StockItemRow({
                 </div>
             </TableCell>
             <TableCell className="px-3.5 py-3 whitespace-nowrap">
-                <div className="flex items-center gap-3 text-xs">
-                    <div>
-                        <span className="block text-[10px] text-muted-foreground">
-                            Stok Saat Ini
-                        </span>
-                        <span className="font-mono font-semibold text-foreground">
-                            {line.current_stock_snapshot === null
-                                ? '—'
-                                : formatQuantity(line.current_stock_snapshot)}
-                        </span>
-                    </div>
-                    <div className="h-4 w-px bg-border/60" />
-                    <div>
-                        <span className="block text-[10px] text-muted-foreground">
-                            Standar
-                        </span>
-                        <span className="font-mono font-medium text-muted-foreground">
-                            {line.standard_stock_snapshot === null
-                                ? '—'
-                                : formatQuantity(line.standard_stock_snapshot)}
-                        </span>
-                    </div>
-                    <div className="h-4 w-px bg-border/60" />
-                    <div>
-                        <span className="block text-[10px] text-muted-foreground">
-                            Saran PR
-                        </span>
-                        <span className="font-mono font-medium text-amber-600 dark:text-amber-400">
-                            {line.suggested_quantity === null
-                                ? '—'
-                                : formatQuantity(line.suggested_quantity)}
-                        </span>
-                    </div>
+                <div className="text-xs">
+                    <span className="block text-[10px] text-muted-foreground">
+                        Stok Fisik
+                    </span>
+                    <span className="font-mono font-semibold text-foreground">
+                        {stockCheck?.physical === undefined
+                            ? '—'
+                            : `${formatQuantity(stockCheck.physical)} ${line.unit.symbol}`}
+                    </span>
                 </div>
             </TableCell>
             <TableCell className="px-3.5 py-3 text-center whitespace-nowrap">
@@ -808,7 +791,7 @@ function SpecialItemRow({
                     )}
                     <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-serif font-bold text-foreground">
+                            <span className="font-semibold text-foreground">
                                 {line.name}
                             </span>
                             <Badge
@@ -1202,7 +1185,7 @@ function RejectDialog({
             </ConfirmationTrigger>
             <ConfirmationContent>
                 <ConfirmationHeader>
-                    <ConfirmationTitle className="font-serif text-lg font-bold">
+                    <ConfirmationTitle className="text-base font-semibold">
                         Tolak Seluruh Permintaan?
                     </ConfirmationTitle>
                     <ConfirmationDescription className="text-xs">
@@ -1269,7 +1252,7 @@ function Info({
             <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 {label}
             </p>
-            <p className="font-mono text-sm font-semibold text-foreground tabular-nums">
+            <p className="text-sm font-semibold text-foreground tabular-nums">
                 {value}
             </p>
             {detail && (
@@ -1282,7 +1265,7 @@ function Info({
 CentralRequestShow.layout = {
     breadcrumbs: [
         { title: 'Portal Pusat', href: '/central/dashboard' },
-        { title: 'Antrean Permintaan', href: '/central/requests' },
-        { title: 'Tinjau Detail', href: '#' },
+        { title: 'Permintaan (PR)', href: '/central/requests' },
+        { title: 'Detail Permintaan', href: '#' },
     ],
 };

@@ -20,7 +20,16 @@ class FilterPurchaseRequestsRequest extends FormRequest
     {
         return [
             'store_id' => ['nullable', 'integer', Rule::exists('stores', 'id')],
-            'status' => ['nullable', Rule::enum(PurchaseRequestStatus::class)->except(PurchaseRequestStatus::DRAFT)],
+            'status' => ['nullable', Rule::in([
+                'ALL',
+                ...array_map(
+                    fn (PurchaseRequestStatus $status) => $status->value,
+                    array_filter(
+                        PurchaseRequestStatus::cases(),
+                        fn (PurchaseRequestStatus $status) => $status !== PurchaseRequestStatus::DRAFT,
+                    ),
+                ),
+            ])],
             'type' => ['nullable', Rule::enum(PurchaseRequestItemType::class)],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],

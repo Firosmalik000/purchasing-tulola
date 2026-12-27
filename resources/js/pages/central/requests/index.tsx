@@ -41,6 +41,7 @@ type Props = {
     };
     stores: { id: number; code: string; name: string }[];
     statuses: { value: string; label: string }[];
+    statusCounts?: Record<string, number>;
     types: { value: string; label: string }[];
     filters: {
         store_id: string;
@@ -56,12 +57,15 @@ export default function CentralRequestIndex({
     requests,
     stores,
     statuses,
+    statusCounts = {},
     types,
     filters,
 }: Props) {
+    const activeStatus = filters.status || 'SUBMITTED';
+
     const hasActiveFilters = Boolean(
         filters.store_id ||
-        filters.status ||
+        (activeStatus && activeStatus !== 'SUBMITTED') ||
         filters.type ||
         filters.date_from ||
         filters.date_to ||
@@ -73,6 +77,24 @@ export default function CentralRequestIndex({
 
     const currentPage = requests.current_page || 1;
     const perPage = requests.per_page || 15;
+
+    const handleTabChange = (status: string) => {
+        router.get(
+            '/central/requests',
+            {
+                keyword: filters.keyword || undefined,
+                store_id: filters.store_id || undefined,
+                status,
+                type: filters.type || undefined,
+                date_from: filters.date_from || undefined,
+                date_to: filters.date_to || undefined,
+            },
+            {
+                preserveState: true,
+                replace: true,
+            },
+        );
+    };
 
     return (
         <>
@@ -86,8 +108,13 @@ export default function CentralRequestIndex({
                         <Form
                             action="/central/requests"
                             method="get"
-                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_1fr_240px_auto]"
+                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_240px_auto]"
                         >
+                            <input
+                                type="hidden"
+                                name="status"
+                                value={activeStatus}
+                            />
                             <div className="relative">
                                 <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
                                 <Input
@@ -108,21 +135,6 @@ export default function CentralRequestIndex({
                                     {stores.map((s) => (
                                         <option key={s.id} value={s.id}>
                                             {s.code} — {s.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <select
-                                    name="status"
-                                    defaultValue={filters.status}
-                                    className={selectClass}
-                                    aria-label="Filter status"
-                                >
-                                    <option value="">Semua status</option>
-                                    {statuses.map((s) => (
-                                        <option key={s.value} value={s.value}>
-                                            {s.label}
                                         </option>
                                     ))}
                                 </select>
@@ -167,18 +179,64 @@ export default function CentralRequestIndex({
                     </CardContent>
                 </Card>
 
-                {requests.data.length === 0 ? (
-                    <EmptyState
-                        icon={ClipboardList}
-                        title="Tidak ada antrean permintaan"
-                        description={
-                            hasActiveFilters
-                                ? 'Tidak ada data permintaan yang cocok dengan kriteria filter.'
-                                : 'Belum ada permintaan yang diajukan oleh toko cabang.'
-                        }
-                    />
-                ) : (
-                    <Card className="overflow-hidden border border-border/70 shadow-2xs">
+                <Card className="overflow-hidden border border-border/70 shadow-2xs">
+                    <div
+                        role="tablist"
+                        aria-label="Filter status permintaan"
+                        className="flex scrollbar-none overflow-x-auto border-b border-border/60 bg-muted/20 px-2 whitespace-nowrap"
+                    >
+                        {[
+                            ...statuses.map((s) => ({
+                                value: s.value,
+                                label: s.label,
+                                count: statusCounts[s.value] ?? 0,
+                            })),
+                            { value: 'ALL', label: 'Semua', count: statusCounts.ALL ?? 0 },
+                        ].map((tab) => {
+                            const isActive = activeStatus === tab.value;
+
+                            return (
+                                <button
+                                    key={tab.value}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    onClick={() => handleTabChange(tab.value)}
+                                    className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+                                        isActive
+                                            ? 'border-primary text-primary'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                                            isActive
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-muted text-muted-foreground'
+                                        }`}
+                                    >
+                                        {tab.count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {requests.data.length === 0 ? (
+                        <div className="p-4">
+                            <EmptyState
+                                icon={ClipboardList}
+                                title="Tidak ada antrean permintaan"
+                                description={
+                                    hasActiveFilters
+                                        ? 'Tidak ada data permintaan yang cocok dengan kriteria filter.'
+                                        : 'Belum ada permintaan yang diajukan oleh toko cabang.'
+                                }
+                            />
+                        </div>
+                    ) : (
+                        <>
                         <div className="overflow-x-auto">
                             <Table className="w-full border-collapse text-left text-xs">
                                 <TableHeader>
@@ -301,8 +359,9 @@ export default function CentralRequestIndex({
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={requests} />
                         </div>
-                    </Card>
-                )}
+                        </>
+                    )}
+                </Card>
             </main>
         </>
     );
@@ -311,6 +370,6 @@ export default function CentralRequestIndex({
 CentralRequestIndex.layout = {
     breadcrumbs: [
         { title: 'Portal Pusat', href: '/central/dashboard' },
-        { title: 'Antrean Permintaan', href: '/central/requests' },
+        { title: 'Permintaan (PR)', href: '/central/requests' },
     ],
 };

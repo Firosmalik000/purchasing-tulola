@@ -23,13 +23,17 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: #ffffff;
+                background-color: #eef2f7;
             }
 
             html.dark {
-                background-color: #0b0f19;
+                background-color: #0b101d;
             }
         </style>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261012">
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261012">

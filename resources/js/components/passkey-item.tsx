@@ -67,7 +67,7 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                         <span className="sr-only">Remove</span>
                     </Button>
                 </ConfirmationTrigger>
-                <ConfirmationContent className="gap-4 p-5">
+                <ConfirmationContent className="gap-3 p-4">
                     <ConfirmationTitle>Remove passkey</ConfirmationTitle>
                     <ConfirmationDescription>
                         Are you sure you want to remove the "{passkey.name}"

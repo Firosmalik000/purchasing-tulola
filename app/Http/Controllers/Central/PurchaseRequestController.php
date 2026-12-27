@@ -14,6 +14,7 @@ use App\Http\Requests\Central\RejectPurchaseRequestRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Store;
+use App\Models\StoreStock;
 use App\Services\CentralStockAvailability;
 use App\Services\PurchasingTimeline;
 use App\Support\Paging;
@@ -33,10 +34,12 @@ class PurchaseRequestController extends Controller
 
         $filters['date_from'] = $dateFrom;
         $filters['date_to'] = $dateTo;
+        $filters['status'] = (string) ($filters['status'] ?? '') ?: PurchaseRequestStatus::SUBMITTED->value;
         $filters['per_page'] = Paging::perPage($request);
 
         return Inertia::render('central/requests/index', [
             'requests' => $query->handle($filters),
+            'statusCounts' => $query->statusCounts($filters),
             'stores' => Store::query()->orderBy('name')->get(['id', 'code', 'name']),
             'statuses' => collect(PurchaseRequestStatus::cases())
                 ->reject(fn (PurchaseRequestStatus $status) => $status === PurchaseRequestStatus::DRAFT)
@@ -48,7 +51,7 @@ class PurchaseRequestController extends Controller
             ]),
             'filters' => [
                 'store_id' => (string) ($filters['store_id'] ?? ''),
-                'status' => (string) ($filters['status'] ?? ''),
+                'status' => $filters['status'],
                 'type' => (string) ($filters['type'] ?? ''),
                 'date_from' => (string) $dateFrom,
                 'date_to' => (string) $dateTo,
@@ -75,14 +78,19 @@ class PurchaseRequestController extends Controller
         ]);
 
         $stockLines = $purchaseRequest->items->where('type', PurchaseRequestItemType::STOCK);
+        $stockItemIds = $stockLines->pluck('item_id')->all();
         $central = Store::centralStore();
-        $available = $central ? $availability->available($central, $stockLines->pluck('item_id')->all(), excludeRequestId: $purchaseRequest->id) : [];
-        $stockChecks = $stockLines->groupBy('item_id')->map(function ($lines, $itemId) use ($available) {
+        $available = $central ? $availability->available($central, $stockItemIds, excludeRequestId: $purchaseRequest->id) : [];
+        $physical = $central && $stockItemIds !== []
+            ? StoreStock::query()->where('store_id', $central->id)->whereIn('item_id', $stockItemIds)->pluck('quantity', 'item_id')
+            : collect();
+        $stockChecks = $stockLines->groupBy('item_id')->map(function ($lines, $itemId) use ($available, $physical) {
             return [
                 'item_id' => (int) $itemId,
                 'name' => $lines->first()->item->name ?? 'Barang tidak tersedia',
                 'requested' => (int) $lines->sum('requested_quantity'),
                 'available' => $available[$itemId] ?? 0,
+                'physical' => (int) ($physical[$itemId] ?? 0),
             ];
         })->values();
         $relatedOrders = PurchaseOrder::query()

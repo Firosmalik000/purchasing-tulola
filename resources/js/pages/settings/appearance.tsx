@@ -24,7 +24,7 @@ export default function Appearance() {
 Appearance.layout = {
     breadcrumbs: [
         {
-            title: 'Appearance settings',
+            title: 'Pengaturan Tampilan',
             href: editAppearance(),
         },
     ],

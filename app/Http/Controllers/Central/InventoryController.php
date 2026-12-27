@@ -37,9 +37,7 @@ class InventoryController extends Controller
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', StoreStock::class);
-        $centralStore = Store::query()->where('is_active', true)
-            ->where(fn ($q) => $q->where('code', 'HO-JKT')->orWhere('name', 'like', '%Head Office%')->orWhere('name', 'like', '%Pusat%'))
-            ->first() ?? Store::query()->where('is_active', true)->orderBy('id')->first();
+        $centralStore = Store::centralStore() ?? Store::query()->where('is_active', true)->orderBy('id')->first();
 
         $storeId = $centralStore?->id;
         $search = trim((string) $request->string('search'));
@@ -55,105 +53,141 @@ class InventoryController extends Controller
             ? $request->string('date_to')->toString()
             : now()->endOfMonth()->toDateString();
 
-        $movementsQuery = StockMovement::query()
-            ->with([
-                'item:id,sku,name,unit_id,item_category_id',
-                'item.category:id,name',
-                'item.unit:id,symbol',
-                'creator:id,name',
-                'supplier:id,code,name',
-                'store:id,code,name',
-                'reference',
-            ])
+        $movementsBaseQuery = StockMovement::query()
             ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
-            ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
-            ->when($dateTo, fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
+            ->when($dateFrom, fn ($query) => $query->where('created_at', '>=', Carbon::parse($dateFrom)->startOfDay()))
+            ->when($dateTo, fn ($query) => $query->where('created_at', '<=', Carbon::parse($dateTo)->endOfDay()))
             ->when($movementType !== '', fn ($query) => $query->where('movement_type', $movementType))
             ->when($categoryId !== null, fn ($query) => $query->whereHas('item', fn ($nested) => $nested->where('item_category_id', $categoryId)))
-            ->when($search !== '', fn ($query) => $query->whereHas('item', fn ($nested) => $nested->where('sku', 'like', "%{$search}%")->orWhere('name', 'like', "%{$search}%")))
-            ->latest('id');
+            ->when($search !== '', fn ($query) => $query->whereHas('item', fn ($nested) => $nested->where('sku', 'like', "%{$search}%")->orWhere('name', 'like', "%{$search}%")));
 
-        $allMovements = $movementsQuery->get();
-
-        $grouped = $allMovements->groupBy(function (StockMovement $m) {
-            if ($m->reference_type && $m->reference_id) {
-                return "{$m->reference_type}:{$m->reference_id}";
-            }
-
-            return "mov:{$m->id}";
-        });
-
-        $transactions = $grouped->map(function ($groupMovements) {
-            /** @var Collection<int, StockMovement> $groupMovements */
-            $first = $groupMovements->first();
-            $reference = $first->reference;
-
-            $batchNumber = match (true) {
-                $reference instanceof StockBatch => $reference->batch_number,
-                $reference instanceof Receipt => $reference->number,
-                $reference instanceof PurchaseOrder => $reference->number,
-                default => sprintf('REQ-%s-%04d', $first->created_at?->format('Ymd') ?? date('Ymd'), $first->id),
-            };
-
-            $totalItems = $groupMovements->count();
-            $totalQuantityDiff = $groupMovements->sum('quantity_difference');
-
-            $itemsDetail = $groupMovements->sortBy('id')->map(function (StockMovement $m) {
-                return [
-                    'id' => $m->id,
-                    'item_id' => $m->item_id,
-                    'sku' => $m->item?->sku ?? '—',
-                    'name' => $m->item?->name ?? '—',
-                    'unit' => $m->item?->unit?->symbol ?? 'pcs',
-                    'previous_quantity' => (int) $m->previous_quantity,
-                    'new_quantity' => (int) $m->new_quantity,
-                    'quantity_difference' => (int) $m->quantity_difference,
-                    'unit_cost' => $m->unit_cost !== null ? (int) $m->unit_cost : null,
-                ];
-            })->values()->all();
-
-            return [
-                'id' => $first->id,
-                'batch_id' => $reference instanceof StockBatch ? $reference->id : null,
-                'batch_number' => $batchNumber,
-                'reference_type' => $first->reference_type,
-                'reference_id' => $first->reference_id,
-                'store_id' => $first->store_id,
-                'movement_type' => $first->movement_type->value ?? (string) $first->movement_type,
-                'reason' => $first->reason,
-                'notes' => $first->notes ?? ($reference instanceof StockBatch ? $reference->notes : null),
-                'supplier' => $first->supplier ? [
-                    'id' => $first->supplier->id,
-                    'code' => $first->supplier->code,
-                    'name' => $first->supplier->name,
-                ] : null,
-                'creator' => $first->creator ? [
-                    'id' => $first->creator->id,
-                    'name' => $first->creator->name,
-                ] : null,
-                'created_at' => $first->created_at?->toISOString() ?? now()->toISOString(),
-                'total_items' => $totalItems,
-                'quantity_difference' => $totalQuantityDiff,
-                'previous_quantity' => $totalItems === 1 ? (int) $first->previous_quantity : null,
-                'new_quantity' => $totalItems === 1 ? (int) $first->new_quantity : null,
-                'item' => [
-                    'id' => $totalItems === 1 ? $first->item?->id : null,
-                    'sku' => $totalItems === 1 ? ($first->item?->sku ?? '—') : 'MULTI',
-                    'name' => $totalItems === 1 ? ($first->item?->name ?? '—') : "{$totalItems} Item Kolektif",
-                    'unit' => $totalItems === 1 ? ($first->item?->unit?->symbol ?? 'pcs') : null,
-                ],
-                'items' => $itemsDetail,
-            ];
-        })->values();
-
-        $page = (int) $request->input('movement_page', 1);
+        $page = max(1, (int) $request->input('movement_page', 1));
         $perPage = Paging::perPage($request, 20);
-        $total = $transactions->count();
 
-        $pagedData = $transactions->slice(($page - 1) * $perPage, $perPage)->values();
+        $groupRowsQuery = (clone $movementsBaseQuery)
+            ->selectRaw("COALESCE(reference_type, 'mov') as grp_type")
+            ->selectRaw('COALESCE(reference_id, id) as grp_id')
+            ->selectRaw('MAX(id) as latest_id')
+            ->groupByRaw("COALESCE(reference_type, 'mov'), COALESCE(reference_id, id)");
+
+        $total = StockMovement::query()
+            ->fromSub(clone $groupRowsQuery, 'movement_groups')
+            ->count();
+
+        $pageGroups = $groupRowsQuery
+            ->orderByDesc('latest_id')
+            ->forPage($page, $perPage)
+            ->toBase()
+            ->get();
+
+        $transactionRows = [];
+        if ($pageGroups->isNotEmpty()) {
+            $pageMovements = (clone $movementsBaseQuery)
+                ->with([
+                    'item:id,sku,name,unit_id,item_category_id',
+                    'item.category:id,name',
+                    'item.unit:id,symbol',
+                    'creator:id,name',
+                    'supplier:id,code,name',
+                    'store:id,code,name',
+                    'reference',
+                ])
+                ->where(function ($query) use ($pageGroups): void {
+                    foreach ($pageGroups as $group) {
+                        $query->orWhere(function ($nested) use ($group): void {
+                            if ($group->grp_type === 'mov') {
+                                $nested->whereNull('reference_type')->where('id', (int) $group->grp_id);
+                            } else {
+                                $nested->where('reference_type', $group->grp_type)->where('reference_id', (int) $group->grp_id);
+                            }
+                        });
+                    }
+                })
+                ->latest('id')
+                ->get();
+
+            $grouped = $pageMovements->groupBy(function (StockMovement $m) {
+                if ($m->reference_type && $m->reference_id) {
+                    return "{$m->reference_type}:{$m->reference_id}";
+                }
+
+                return "mov:{$m->id}";
+            });
+
+            $transactionRows = [];
+            foreach ($pageGroups as $group) {
+                $key = "{$group->grp_type}:{$group->grp_id}";
+                /** @var Collection<int, StockMovement>|null $groupMovements */
+                $groupMovements = $grouped->get($key);
+                if (! $groupMovements || $groupMovements->isEmpty()) {
+                    continue;
+                }
+
+                $first = $groupMovements->first();
+                $reference = $first->reference;
+
+                $batchNumber = match (true) {
+                    $reference instanceof StockBatch => $reference->batch_number,
+                    $reference instanceof Receipt => $reference->number,
+                    $reference instanceof PurchaseOrder => $reference->number,
+                    default => sprintf('REQ-%s-%04d', $first->created_at?->format('Ymd') ?? date('Ymd'), $first->id),
+                };
+
+                $totalItems = $groupMovements->count();
+                $totalQuantityDiff = $groupMovements->sum('quantity_difference');
+
+                $itemsDetail = [];
+                foreach ($groupMovements->sortBy('id') as $m) {
+                    $itemsDetail[] = [
+                        'id' => $m->id,
+                        'item_id' => $m->item_id,
+                        'sku' => $m->item?->sku ?? '—',
+                        'name' => $m->item?->name ?? '—',
+                        'unit' => $m->item?->unit?->symbol ?? 'pcs',
+                        'previous_quantity' => (int) $m->previous_quantity,
+                        'new_quantity' => (int) $m->new_quantity,
+                        'quantity_difference' => (int) $m->quantity_difference,
+                        'unit_cost' => $m->unit_cost !== null ? (int) $m->unit_cost : null,
+                    ];
+                }
+
+                $transactionRows[] = [
+                    'id' => $first->id,
+                    'batch_id' => $reference instanceof StockBatch ? $reference->id : null,
+                    'batch_number' => $batchNumber,
+                    'reference_type' => $first->reference_type,
+                    'reference_id' => $first->reference_id,
+                    'store_id' => $first->store_id,
+                    'movement_type' => $first->movement_type->value ?? (string) $first->movement_type,
+                    'reason' => $first->reason,
+                    'notes' => $first->notes ?? ($reference instanceof StockBatch ? $reference->notes : null),
+                    'supplier' => $first->supplier ? [
+                        'id' => $first->supplier->id,
+                        'code' => $first->supplier->code,
+                        'name' => $first->supplier->name,
+                    ] : null,
+                    'creator' => $first->creator ? [
+                        'id' => $first->creator->id,
+                        'name' => $first->creator->name,
+                    ] : null,
+                    'created_at' => $first->created_at?->toISOString() ?? now()->toISOString(),
+                    'total_items' => $totalItems,
+                    'quantity_difference' => $totalQuantityDiff,
+                    'previous_quantity' => $totalItems === 1 ? (int) $first->previous_quantity : null,
+                    'new_quantity' => $totalItems === 1 ? (int) $first->new_quantity : null,
+                    'item' => [
+                        'id' => $totalItems === 1 ? $first->item?->id : null,
+                        'sku' => $totalItems === 1 ? ($first->item?->sku ?? '—') : 'MULTI',
+                        'name' => $totalItems === 1 ? ($first->item?->name ?? '—') : "{$totalItems} Item Kolektif",
+                        'unit' => $totalItems === 1 ? ($first->item?->unit?->symbol ?? 'pcs') : null,
+                    ],
+                    'items' => $itemsDetail,
+                ];
+            }
+        }
 
         $paginatedTransactions = new LengthAwarePaginator(
-            $pagedData,
+            $transactionRows,
             $total,
             $perPage,
             $page,
@@ -165,43 +199,55 @@ class InventoryController extends Controller
         );
 
         $itemsQuery = Item::query()
+            ->select('items.*')
             ->with([
                 'category:id,name',
                 'unit:id,symbol',
                 'stocks' => fn ($query) => $query->where('store_id', $storeId),
                 'stockStandards' => fn ($query) => $query->where('store_id', $storeId),
             ])
-            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false), fn ($query) => $query->where('is_active', true))
-            ->when($categoryId !== null, fn ($query) => $query->where('item_category_id', $categoryId))
-            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested->where('sku', 'like', "%{$search}%")->orWhere('name', 'like', "%{$search}%")));
+            ->when($status === 'inactive', fn ($query) => $query->where('items.is_active', false), fn ($query) => $query->where('items.is_active', true))
+            ->when($categoryId !== null, fn ($query) => $query->where('items.item_category_id', $categoryId))
+            ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested->where('items.sku', 'like', "%{$search}%")->orWhere('items.name', 'like', "%{$search}%")));
 
         $stockStatus = strtolower($status);
         if (in_array($stockStatus, ['aman', 'restock', 'menipis', 'kritis', 'habis'], true)) {
-            $qtySql = '(SELECT COALESCE(quantity, 0) FROM store_stocks WHERE store_stocks.item_id = items.id AND store_stocks.store_id = ? LIMIT 1)';
-            $minSql = 'COALESCE((SELECT min_quantity FROM store_stock_standards WHERE store_stock_standards.item_id = items.id AND store_stock_standards.store_id = ? LIMIT 1), items.min_stock, 0)';
-            $targetSql = "COALESCE((SELECT standard_quantity FROM store_stock_standards WHERE store_stock_standards.item_id = items.id AND store_stock_standards.store_id = ? LIMIT 1), items.target_stock, {$minSql})";
+            $storeIdInt = (int) $storeId;
+            $itemsQuery
+                ->leftJoin('store_stocks as ss', function ($join) use ($storeIdInt): void {
+                    $join->on('ss.item_id', '=', 'items.id')
+                        ->where('ss.store_id', '=', $storeIdInt);
+                })
+                ->leftJoin('store_stock_standards as std', function ($join) use ($storeIdInt): void {
+                    $join->on('std.item_id', '=', 'items.id')
+                        ->where('std.store_id', '=', $storeIdInt);
+                });
+
+            $qtySql = 'COALESCE(ss.quantity, 0)';
+            $minSql = 'COALESCE(std.min_quantity, items.min_stock, 0)';
+            $targetSql = "COALESCE(std.standard_quantity, items.target_stock, {$minSql})";
 
             $condition = match ($stockStatus) {
-                'habis' => "COALESCE({$qtySql}, 0) <= 0",
-                'kritis' => "(COALESCE({$qtySql}, 0) <= 0 OR ({$minSql} > 0 AND COALESCE({$qtySql}, 0) <= {$minSql}))",
-                'restock', 'menipis' => "COALESCE({$qtySql}, 0) > 0 AND NOT ({$minSql} > 0 AND COALESCE({$qtySql}, 0) <= {$minSql}) AND {$targetSql} > 0 AND COALESCE({$qtySql}, 0) < {$targetSql}",
-                'aman' => "COALESCE({$qtySql}, 0) > 0 AND NOT ({$minSql} > 0 AND COALESCE({$qtySql}, 0) <= {$minSql}) AND ({$targetSql} <= 0 OR COALESCE({$qtySql}, 0) >= {$targetSql})",
+                'habis' => "{$qtySql} <= 0",
+                'kritis' => "({$qtySql} <= 0 OR ({$minSql} > 0 AND {$qtySql} <= {$minSql}))",
+                'restock', 'menipis' => "{$qtySql} > 0 AND NOT ({$minSql} > 0 AND {$qtySql} <= {$minSql}) AND {$targetSql} > 0 AND {$qtySql} < {$targetSql}",
+                'aman' => "{$qtySql} > 0 AND NOT ({$minSql} > 0 AND {$qtySql} <= {$minSql}) AND ({$targetSql} <= 0 OR {$qtySql} >= {$targetSql})",
             };
 
-            $itemsQuery->whereRaw($condition, array_fill(0, substr_count($condition, '?'), (int) $storeId));
+            $itemsQuery->whereRaw($condition);
         }
 
         return Inertia::render('central/inventory/index', [
             'centralStore' => $centralStore ? ['id' => $centralStore->id, 'code' => $centralStore->code, 'name' => $centralStore->name] : null,
             'selectedStoreId' => $storeId,
-            'items' => $itemsQuery->orderBy('name')->paginate(Paging::perPage($request))->withQueryString(),
+            'items' => $itemsQuery->orderBy('items.name')->paginate(Paging::perPage($request))->withQueryString(),
             'categories' => ItemCategory::query()->orderBy('name')->get(['id', 'name']),
-            'allItems' => Item::query()->where('is_active', true)
+            'allItems' => Inertia::optional(fn () => Item::query()->where('is_active', true)
                 ->with('unit:id,symbol')
                 ->orderBy('name')
-                ->get(['id', 'sku', 'name', 'unit_id', 'cost_price', 'min_stock', 'target_stock']),
+                ->get(['id', 'sku', 'name', 'unit_id', 'cost_price', 'min_stock', 'target_stock'])),
             'movements' => $paginatedTransactions,
-            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']),
+            'suppliers' => Inertia::optional(fn () => Supplier::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name'])),
             'movementTypes' => collect([
                 StockMovementType::STOCK_IN,
                 StockMovementType::MANUAL_UPDATE,
@@ -256,6 +302,7 @@ class InventoryController extends Controller
             $type,
             $reason,
             $notes,
+            increment: $type === StockMovementType::STOCK_IN,
             reference: $batch,
             actor: $request->user(),
             unitCost: $request->filled('unit_cost') ? (string) $request->input('unit_cost') : null,

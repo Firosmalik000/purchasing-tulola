@@ -156,13 +156,15 @@ class PurchaseRequestManagementTest extends TestCase
         [$pic, $store, $item] = $this->fixtures();
         $request = $this->createDraft($pic, $store, $item);
 
-        $this->actingAs($pic)->get(route('store.requests.index'))
+        $this->actingAs($pic)->get(route('store.requests.index', ['status' => 'DRAFT']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('store/requests/index')
                 ->has('requests.data', 1)
                 ->has('stores', 1)
                 ->where('selectedStoreId', $store->id)
+                ->where('statusCounts.DRAFT', 1)
+                ->where('statusCounts.ALL', 1)
                 ->where('statuses', [
                     ['value' => 'DRAFT', 'label' => 'Draft'],
                     ['value' => 'SUBMITTED', 'label' => 'Diajukan'],
@@ -170,9 +172,18 @@ class PurchaseRequestManagementTest extends TestCase
                     ['value' => 'REJECTED', 'label' => 'Ditolak'],
                     ['value' => 'CANCELLED', 'label' => 'Dibatalkan'],
                 ])
+                ->where('filters.status', 'DRAFT')
                 ->where('filters.store_id', (string) $store->id)
                 ->where('filters.date_from', now()->startOfMonth()->toDateString())
                 ->where('filters.date_to', now()->endOfMonth()->toDateString()));
+
+        $this->actingAs($pic)->get(route('store.requests.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('store/requests/index')
+                ->has('requests.data', 0)
+                ->where('filters.status', 'SUBMITTED')
+                ->where('statusCounts.DRAFT', 1));
         $this->actingAs($pic)->get(route('store.requests.create'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page

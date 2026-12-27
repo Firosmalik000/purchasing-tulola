@@ -42,6 +42,7 @@ type Props = {
         per_page?: number;
     };
     statuses: { value: string; label: string }[];
+    statusCounts?: Record<string, number>;
     filters: {
         status: string;
         keyword: string;
@@ -50,19 +51,34 @@ type Props = {
     };
 };
 
-export default function OrderIndex({ orders, statuses, filters }: Props) {
+export default function OrderIndex({ orders, statuses, statusCounts = {}, filters }: Props) {
+    const activeStatus = filters.status || 'DRAFT';
+
     const hasActiveFilters = Boolean(
-        filters.status ||
+        (activeStatus && activeStatus !== 'DRAFT') ||
         filters.keyword ||
         filters.date_from ||
         filters.date_to,
     );
 
-    const selectClass =
-        'h-8.5 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
-
     const currentPage = orders.current_page || 1;
     const perPage = orders.per_page || 15;
+
+    const handleTabChange = (status: string) => {
+        router.get(
+            '/central/orders',
+            {
+                keyword: filters.keyword || undefined,
+                status,
+                date_from: filters.date_from || undefined,
+                date_to: filters.date_to || undefined,
+            },
+            {
+                preserveState: true,
+                replace: true,
+            },
+        );
+    };
 
     return (
         <>
@@ -79,8 +95,13 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                         <Form
                             action="/central/orders"
                             method="get"
-                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-[1fr_160px_240px_auto]"
+                            className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-[1fr_240px_auto]"
                         >
+                            <input
+                                type="hidden"
+                                name="status"
+                                value={activeStatus}
+                            />
                             <div className="relative">
                                 <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
                                 <Input
@@ -89,21 +110,6 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                                     placeholder="Cari order, request, atau toko..."
                                     className="h-8.5 pl-8 text-xs"
                                 />
-                            </div>
-                            <div>
-                                <select
-                                    name="status"
-                                    defaultValue={filters.status}
-                                    className={selectClass}
-                                    aria-label="Filter status"
-                                >
-                                    <option value="">Semua status</option>
-                                    {statuses.map((s) => (
-                                        <option key={s.value} value={s.value}>
-                                            {s.label}
-                                        </option>
-                                    ))}
-                                </select>
                             </div>
                             <DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} />
                             <div className="flex items-center gap-2 sm:col-span-2 md:col-span-1">
@@ -130,18 +136,64 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                     </CardContent>
                 </Card>
 
-                {orders.data.length === 0 ? (
-                    <EmptyState
-                        icon={ShoppingCart}
-                        title="Belum ada order internal"
-                        description={
-                            hasActiveFilters
-                                ? 'Tidak ada pesanan yang sesuai dengan kriteria filter.'
-                                : 'Order berstatus Proses dibuat otomatis saat request disetujui.'
-                        }
-                    />
-                ) : (
-                    <Card className="overflow-hidden border-border/70 shadow-2xs">
+                <Card className="overflow-hidden border-border/70 shadow-2xs">
+                    <div
+                        role="tablist"
+                        aria-label="Filter status order"
+                        className="flex scrollbar-none overflow-x-auto border-b border-border/60 bg-muted/20 px-2 whitespace-nowrap"
+                    >
+                        {[
+                            ...statuses.map((s) => ({
+                                value: s.value,
+                                label: s.label,
+                                count: statusCounts[s.value] ?? 0,
+                            })),
+                            { value: 'ALL', label: 'Semua', count: statusCounts.ALL ?? 0 },
+                        ].map((tab) => {
+                            const isActive = activeStatus === tab.value;
+
+                            return (
+                                <button
+                                    key={tab.value}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    onClick={() => handleTabChange(tab.value)}
+                                    className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+                                        isActive
+                                            ? 'border-primary text-primary'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                                            isActive
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-muted text-muted-foreground'
+                                        }`}
+                                    >
+                                        {tab.count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {orders.data.length === 0 ? (
+                        <div className="p-4">
+                            <EmptyState
+                                icon={ShoppingCart}
+                                title="Belum ada order internal"
+                                description={
+                                    hasActiveFilters
+                                        ? 'Tidak ada pesanan yang sesuai dengan kriteria filter.'
+                                        : 'Order berstatus Proses dibuat otomatis saat request disetujui.'
+                                }
+                            />
+                        </div>
+                    ) : (
+                        <>
                         <div className="overflow-x-auto">
                             <Table className="w-full border-collapse text-left text-xs">
                                 <TableHeader>
@@ -264,8 +316,9 @@ export default function OrderIndex({ orders, statuses, filters }: Props) {
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={orders} />
                         </div>
-                    </Card>
-                )}
+                        </>
+                    )}
+                </Card>
             </main>
         </>
     );

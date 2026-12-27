@@ -570,3 +570,10 @@ export default function SupplierIndex({ suppliers, filters }: Props) {
         </>
     );
 }
+
+SupplierIndex.layout = {
+    breadcrumbs: [
+        { title: 'Portal Pusat', href: '/central/dashboard' },
+        { title: 'Supplier', href: '/central/suppliers' },
+    ],
+};

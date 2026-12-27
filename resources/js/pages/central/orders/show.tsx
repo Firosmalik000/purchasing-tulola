@@ -331,7 +331,7 @@ export default function OrderShow({
                                         {purchaseOrder.purchase_request.number}
                                     </Link>
                                 ) : (
-                                    <p className="truncate font-mono text-xs font-semibold text-foreground">
+                                    <p className="truncate text-xs font-semibold text-foreground">
                                         Data Terakumulasi
                                     </p>
                                 )}
@@ -643,7 +643,7 @@ export default function OrderShow({
                     <ConfirmationModal busy={placeForm.processing} open={placeOpen} onOpenChange={setPlaceOpen}>
                     <ConfirmationContent>
                         <ConfirmationHeader>
-                            <ConfirmationTitle className="flex items-center gap-2 font-serif text-base font-bold text-foreground">
+                            <ConfirmationTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
                                 <Truck className="size-5 text-primary" />
                                 Kirim Order ke Toko?
                             </ConfirmationTitle>
@@ -690,7 +690,7 @@ export default function OrderShow({
                     <ConfirmationModal busy={cancelForm.processing} open={cancelOpen} onOpenChange={setCancelOpen}>
                     <ConfirmationContent>
                         <ConfirmationHeader>
-                            <ConfirmationTitle className="flex items-center gap-2 font-serif text-base font-bold text-destructive">
+                            <ConfirmationTitle className="flex items-center gap-2 text-base font-semibold text-destructive">
                                 <Ban className="size-5" />
                                 Batalkan Order Internal?
                             </ConfirmationTitle>

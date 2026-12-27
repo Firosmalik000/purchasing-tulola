@@ -55,12 +55,6 @@ parameters:
 			path: app/Http/Controllers/Central/InventoryController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\StockMovement\>\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Central/InventoryController.php
-
-		-
 			message: '#^Parameter \#1 \$items of class Illuminate\\Pagination\\LengthAwarePaginator constructor contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
@@ -69,24 +63,6 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$data of method App\\Actions\\Inventory\\BulkAddStoreStock\:\:handle\(\) expects array\{store_id\: int, movement_type\: string, reason\: string, notes\?\: string\|null, supplier_id\?\: int\|null, items\: array\<int, array\{item_id\: int, quantity\: int\|string, unit_cost\?\: int\|string\|null\}\>\}, array\<string, mixed\> given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Central/InventoryController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\StockMovement\>\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: app/Http/Controllers/Central/InventoryController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<\(int\|string\),array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: app/Http/Controllers/Central/InventoryController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Http/Controllers/Central/InventoryController.php
 

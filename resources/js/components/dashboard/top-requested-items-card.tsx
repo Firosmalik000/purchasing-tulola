@@ -108,7 +108,7 @@ export function TopRequestedItemsCard({
 
             <CardContent className="p-4">
                 {items.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-6 text-center">
+                    <div className="flex flex-col items-center justify-center py-4 text-center">
                         <div className="relative mb-3 flex size-20 items-center justify-center rounded-full border-4 border-dashed border-muted-foreground/20">
                             <Trophy className="size-6 text-muted-foreground/40" />
                         </div>

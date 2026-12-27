@@ -84,7 +84,7 @@ export default function RequestForm({
             )?.central_stock ?? 0) <= 0,
         );
         if (unavailable) {
-            toast.error('Stok barang tidak tersedia. Pilih barang lain atau hapus barisnya.', {
+            toast.error('Jumlah barang tidak tersedia untuk diajukan. Pilih barang lain atau hapus barisnya.', {
                 id: 'validation-error-toast',
             });
             return false;
@@ -101,9 +101,14 @@ export default function RequestForm({
     ) => setStockLines((lines) => lines.map((line) => {
             if (line.key !== key) return line;
             const itemId = field === 'item_id' ? value : line.item_id;
-            const available = items.find((item) =>
+            const otherUsed = lines.reduce((sum, row) => {
+                if (row.key === key || row.item_id !== itemId) return sum;
+                const qty = Number.parseInt(row.requested_quantity, 10);
+                return sum + (Number.isFinite(qty) && qty > 0 ? qty : 0);
+            }, 0);
+            const available = Math.max(0, (items.find((item) =>
                 String(item.id) === itemId,
-            )?.central_stock ?? 0;
+            )?.central_stock ?? 0) - otherUsed);
             return {
                 ...line,
                 item_id: itemId,
@@ -146,6 +151,17 @@ export default function RequestForm({
         reader.readAsDataURL(file);
     };
 
+    const totalStockQty = stockLines.reduce((sum, line) => {
+        const qty = Number.parseInt(line.requested_quantity, 10);
+        return sum + (Number.isFinite(qty) && qty > 0 ? qty : 0);
+    }, 0);
+    const totalSpecialQty = specialLines.reduce((sum, line) => {
+        const qty = Number.parseInt(line.requested_quantity, 10);
+        return sum + (Number.isFinite(qty) && qty > 0 ? qty : 0);
+    }, 0);
+    const totalLineCount = stockLines.length + specialLines.length;
+    const totalUnitCount = totalStockQty + totalSpecialQty;
+
     return (
         <>
             {!embedded && <Head
@@ -164,14 +180,14 @@ export default function RequestForm({
                         action={action}
                         method="post"
                         encType="multipart/form-data"
-                        className={embedded ? "space-y-5" : "flex min-h-0 flex-1 flex-col"}
+                        className={embedded ? "space-y-3.5" : "flex min-h-0 flex-1 flex-col"}
                         onBefore={handleBeforeSubmit}
                         onStart={() => setSubmitting(true)} onFinish={() => setSubmitting(false)} onError={(errors) => setSubmitError(Object.values(errors)[0] || 'Pengajuan gagal.')}
                         onSuccess={() => { setConfirmOpen(false); if (submitAction === "draft" && returnUrl !== "/store/requests") router.get(returnUrl, {}, { preserveScroll: true }); }}
                     >
                         {({ processing, errors }) => (
                             <>
-                                <Body className="space-y-5">
+                                <Body className="space-y-3.5">
                                     <Input
                                         type="hidden"
                                         name="action"
@@ -185,20 +201,20 @@ export default function RequestForm({
                                         />
                                     )}
                                     {/* General Information Card */}
-                                    <Card className="border-border/70 shadow-2xs">
-                                        <CardHeader className="border-b border-border/40 px-5 py-3.5">
-                                    <div className="flex items-center gap-2">
-                                        <FileText className="size-4 text-primary" />
-                                        <CardTitle className="text-sm font-semibold">
-                                            Informasi Dokumen Pengajuan
-                                        </CardTitle>
-                                    </div>
-                                </CardHeader>
-                                        <CardContent className="grid gap-4 p-5 md:grid-cols-3">
-                                            <div className="space-y-1.5">
-                                                <Label className="text-xs font-medium text-foreground">
-                                            Toko Cabang Pemohon
-                                        </Label>
+                                    <Card className="gap-0 border-border/70 py-0 shadow-2xs">
+                                        <CardHeader className="border-b border-border/40 px-4 py-2.5">
+                                            <div className="flex items-center gap-2">
+                                                <FileText className="size-3.5 text-primary" />
+                                                <CardTitle className="text-xs font-semibold">
+                                                    Informasi Dokumen
+                                                </CardTitle>
+                                            </div>
+                                        </CardHeader>
+                                        <CardContent className="grid gap-3 p-3.5 md:grid-cols-3">
+                                            <div className="space-y-1">
+                                                <Label className="flex h-4 items-center text-xs font-medium text-foreground">
+                                                    Toko Cabang
+                                                </Label>
                                                 <RecordSelect
                                                     name="store_id"
                                                     value={selectedStoreId}
@@ -212,15 +228,15 @@ export default function RequestForm({
                                                             },
                                                         )
                                                     }
-                                                    className="form-select-custom h-9 w-full rounded-md border border-input bg-background px-3 text-xs"
+                                                    className="form-select-custom h-8.5 w-full rounded-md border border-input bg-background px-2.5 text-xs"
                                                 >
                                                     {stores.map((store) => (
                                                         <option
-                                                    key={store.id}
-                                                    value={store.id}
-                                                >
-                                                    {store.code} — {store.name}
-                                                </option>
+                                                            key={store.id}
+                                                            value={store.id}
+                                                        >
+                                                            {store.code} — {store.name}
+                                                        </option>
                                                     ))}
                                                 </RecordSelect>
                                                 {purchaseRequest && (
@@ -233,47 +249,47 @@ export default function RequestForm({
                                                 <InputError message={errors.store_id} />
                                             </div>
 
-                                            <div className="space-y-1.5">
-                                        <Label
-                                            htmlFor="required_date"
-                                            className="flex items-center gap-1.5 text-xs font-medium text-foreground"
-                                        >
-                                            <Calendar className="size-3.5 text-muted-foreground" />
-                                            Target Tanggal Dibutuhkan
-                                        </Label>
-                                        <DateInput
-                                            id="required_date"
-                                            name="required_date"
-                                            className="h-9 text-xs"
-                                            defaultValue={
-                                                purchaseRequest?.required_date?.slice(
-                                                    0,
-                                                    10,
-                                                ) ?? ''
-                                            }
-                                        />
-                                        <InputError
-                                            message={errors.required_date}
-                                        />
-                                    </div>
+                                            <div className="space-y-1">
+                                                <Label
+                                                    htmlFor="required_date"
+                                                    className="flex h-4 items-center gap-1.5 text-xs font-medium text-foreground"
+                                                >
+                                                    <Calendar className="size-3.5 text-muted-foreground" />
+                                                    Target Tanggal
+                                                </Label>
+                                                <DateInput
+                                                    id="required_date"
+                                                    name="required_date"
+                                                    className="h-8.5 text-xs"
+                                                    defaultValue={
+                                                        purchaseRequest?.required_date?.slice(
+                                                            0,
+                                                            10,
+                                                        ) ?? ''
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={errors.required_date}
+                                                />
+                                            </div>
 
-                                            <div className="space-y-1.5">
-                                        <Label
-                                            htmlFor="notes"
-                                            className="text-xs font-medium text-foreground"
-                                        >
-                                            Catatan Permintaan (Opsional)
-                                        </Label>
-                                        <Input
-                                            id="notes"
-                                            name="notes"
-                                            className="h-9 text-xs"
-                                            defaultValue={
-                                                purchaseRequest?.notes ?? ''
-                                            }
-                                            placeholder="Contoh: Kebutuhan persiapan pameran"
-                                        />
-                                    </div>
+                                            <div className="space-y-1">
+                                                <Label
+                                                    htmlFor="notes"
+                                                    className="flex h-4 items-center text-xs font-medium text-foreground"
+                                                >
+                                                    Catatan (opsional)
+                                                </Label>
+                                                <Input
+                                                    id="notes"
+                                                    name="notes"
+                                                    className="h-8.5 text-xs"
+                                                    defaultValue={
+                                                        purchaseRequest?.notes ?? ''
+                                                    }
+                                                    placeholder="Contoh: Persiapan pameran"
+                                                />
+                                            </div>
                                         </CardContent>
                                     </Card>
 
@@ -298,9 +314,17 @@ export default function RequestForm({
 
                                     {/* Action Bar */}
                                 </Body>{!readOnly && <DrawerFooter>
-                                    <Button variant="outline" asChild>
-                                        <Link href={returnUrl}>Tutup</Link>
-                                    </Button>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <Button variant="outline" asChild>
+                                            <Link href={returnUrl}>Tutup</Link>
+                                        </Button>
+                                        {totalLineCount > 0 && (
+                                            <span className="text-xs text-muted-foreground tabular-nums">
+                                                Total: <strong className="font-semibold text-foreground">{totalLineCount} item</strong>
+                                                {totalUnitCount > 0 ? ` · ${totalUnitCount} unit` : ''}
+                                            </span>
+                                        )}
+                                    </div>
                                     <Button
                                     type="submit"
                                     variant="secondary"
@@ -342,7 +366,7 @@ export default function RequestForm({
 RequestForm.layout = {
     breadcrumbs: [
         { title: 'Portal Toko', href: '/store/dashboard' },
-        { title: 'Permintaan', href: '/store/requests' },
+        { title: 'Permintaan (PR)', href: '/store/requests' },
         { title: 'Form', href: '#' },
     ],
 };

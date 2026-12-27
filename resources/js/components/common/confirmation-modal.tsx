@@ -25,10 +25,10 @@ export function ConfirmationContent({ className, children, ...props }: Component
     </DialogPrimitive.Portal>;
 }
 export function ConfirmationHeader({ className, ...props }: ComponentProps<'div'>) {
-    return <div className={cn('shrink-0 space-y-2 border-b border-border p-5 text-left [&_h2]:text-base [&_h2]:font-semibold [&_p]:text-sm [&_p]:text-muted-foreground', className)} {...props} />;
+    return <div className={cn('shrink-0 space-y-1.5 border-b border-border px-4 py-3 text-left [&_h2]:text-base [&_h2]:font-semibold [&_p]:text-sm [&_p]:text-muted-foreground', className)} {...props} />;
 }
 export function ConfirmationBody({ className, ...props }: ComponentProps<'div'>) {
-    return <div className={cn('min-h-0 space-y-4 overflow-y-auto p-5 text-sm', className)} {...props} />;
+    return <div className={cn('min-h-0 space-y-3 overflow-y-auto p-4 text-sm', className)} {...props} />;
 }
 export function ConfirmationFooter({ className, children, ...props }: ComponentProps<'div'>) {
     const busy = useContext(BusyContext);

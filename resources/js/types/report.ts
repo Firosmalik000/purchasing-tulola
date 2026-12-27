@@ -16,6 +16,7 @@ export type ReportData = {
     title: string;
     description: string;
     period: string;
+    period_label: string;
     generated_at: string;
     is_snapshot: boolean;
     columns: ReportColumn[];

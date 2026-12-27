@@ -1220,3 +1220,10 @@ export default function ItemIndex({
         </>
     );
 }
+
+ItemIndex.layout = {
+    breadcrumbs: [
+        { title: 'Portal Pusat', href: '/central/dashboard' },
+        { title: 'Barang', href: '/central/items' },
+    ],
+};

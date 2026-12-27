@@ -33,22 +33,43 @@ class PurchaseRequestController extends Controller
         abort_if($stores->isEmpty(), 403, 'Akun belum ditugaskan ke toko aktif.');
         $storeId = $request->integer('store_id') ?: $stores->first()->id;
         abort_unless($stores->contains('id', $storeId), 403);
-        $status = $request->string('status')->toString();
+        $status = $request->string('status')->toString() ?: PurchaseRequestStatus::SUBMITTED->value;
+        $keyword = trim($request->string('keyword')->toString());
         $dateFrom = $request->filled('date_from') ? $request->string('date_from')->toString() : now()->startOfMonth()->toDateString();
         $dateTo = $request->filled('date_to') ? $request->string('date_to')->toString() : now()->endOfMonth()->toDateString();
 
+        $baseQuery = PurchaseRequest::query()
+            ->where('store_id', $storeId)
+            ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
+            ->when($dateTo, fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
+            ->when($keyword !== '', fn ($query) => $query->where(fn ($search) => $search
+                ->where('number', 'like', "%{$keyword}%")
+                ->orWhereHas('items', fn ($items) => $items->where('name', 'like', "%{$keyword}%")->orWhereHas('item', fn ($masterItems) => $masterItems->where('sku', 'like', "%{$keyword}%")->orWhere('name', 'like', "%{$keyword}%")))));
+
+        $statusRows = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $statusCounts = ['ALL' => 0];
+        foreach (PurchaseRequestStatus::cases() as $case) {
+            $count = (int) ($statusRows[$case->value] ?? 0);
+            $statusCounts[$case->value] = $count;
+            $statusCounts['ALL'] += $count;
+        }
+
         return Inertia::render('store/requests/index', [
-            'requests' => PurchaseRequest::query()->where('store_id', $storeId)->with(['store:id,code,name'])->withCount('items')
-                ->when($status !== '', fn ($query) => $query->where('status', $status))
-                ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
-                ->when($dateTo, fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
+            'requests' => (clone $baseQuery)->with(['store:id,code,name'])->withCount('items')
+                ->when($status !== 'ALL', fn ($query) => $query->where('status', $status))
                 ->latest()->paginate(Paging::perPage($request))->withQueryString(),
+            'statusCounts' => $statusCounts,
             'stores' => $stores,
             'selectedStoreId' => $storeId,
             'statuses' => collect(PurchaseRequestStatus::cases())->map(fn ($value) => ['value' => $value->value, 'label' => $value->label()]),
             'filters' => [
                 'status' => $status,
                 'store_id' => (string) $storeId,
+                'keyword' => $keyword,
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,
             ],

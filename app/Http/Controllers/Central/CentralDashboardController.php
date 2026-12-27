@@ -11,6 +11,7 @@ use App\Models\PurchaseRequestItem;
 use App\Services\CriticalStockService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -53,28 +54,40 @@ class CentralDashboardController extends Controller
             ->whereBetween('created_at', [$monthStart, $monthEnd])
             ->count();
 
-        $stockAlerts = app(CriticalStockService::class)->getSummaryForUser($request->user(), 0)['count'];
+        $criticalStockSummary = app(CriticalStockService::class)->getSummaryForUser($request->user());
+        $request->attributes->set('critical_stock_summary', $criticalStockSummary);
+        $stockAlerts = $criticalStockSummary['count'];
 
         // 6 Months Trend for Requests vs Completed PO up to selected period
+        $trendStart = $targetDate->copy()->subMonths(5)->startOfMonth();
+        $trendEnd = $monthEnd->copy();
+        $monthExpr = DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+
+        $reqTrendCounts = PurchaseRequest::query()
+            ->where('status', '!=', PurchaseRequestStatus::DRAFT)
+            ->whereBetween('created_at', [$trendStart, $trendEnd])
+            ->selectRaw("{$monthExpr} as ym, COUNT(*) as total")
+            ->groupByRaw($monthExpr)
+            ->pluck('total', 'ym');
+
+        $poTrendCounts = PurchaseOrder::query()
+            ->where('status', PurchaseOrderStatus::COMPLETED)
+            ->whereBetween('created_at', [$trendStart, $trendEnd])
+            ->selectRaw("{$monthExpr} as ym, COUNT(*) as total")
+            ->groupByRaw($monthExpr)
+            ->pluck('total', 'ym');
+
         $monthlyTrend = [];
         for ($i = 5; $i >= 0; $i--) {
             $month = $targetDate->copy()->subMonths($i);
-            $mStart = $month->copy()->startOfMonth();
-            $mEnd = $month->copy()->endOfMonth();
-
-            $reqCount = PurchaseRequest::query()
-                ->where('status', '!=', PurchaseRequestStatus::DRAFT)
-                ->whereBetween('created_at', [$mStart, $mEnd])
-                ->count();
-            $poCount = PurchaseOrder::query()
-                ->where('status', PurchaseOrderStatus::COMPLETED)
-                ->whereBetween('created_at', [$mStart, $mEnd])
-                ->count();
+            $ym = $month->format('Y-m');
 
             $monthlyTrend[] = [
                 'month' => $month->translatedFormat('M'),
-                'requests' => $reqCount,
-                'orders' => $poCount,
+                'requests' => (int) ($reqTrendCounts[$ym] ?? 0),
+                'orders' => (int) ($poTrendCounts[$ym] ?? 0),
             ];
         }
 

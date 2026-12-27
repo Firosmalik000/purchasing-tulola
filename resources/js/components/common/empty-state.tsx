@@ -20,21 +20,21 @@ export function EmptyState({
     return (
         <div
             className={cn(
-                'flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 text-center backdrop-blur-xs',
+                'flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-card/60 p-5 text-center backdrop-blur-xs',
                 className,
             )}
         >
-            <div className="relative mb-4 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-b from-amber-500/10 to-amber-500/5 ring-1 ring-amber-500/20">
+            <div className="relative mb-3 flex size-11 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/20">
                 <Icon
-                    className="size-7 text-amber-700 dark:text-amber-400"
+                    className="size-5 text-primary"
                     aria-hidden="true"
                 />
             </div>
-            <h3 className="font-serif text-lg font-bold text-foreground">
+            <h3 className="text-sm font-semibold tracking-tight text-foreground">
                 {title}
             </h3>
-            {description && <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>}
-            {action && <div className="mt-6">{action}</div>}
+            {description && <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">{description}</p>}
+            {action && <div className="mt-4">{action}</div>}
         </div>
     );
 }

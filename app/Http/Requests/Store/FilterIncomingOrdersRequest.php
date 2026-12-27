@@ -19,13 +19,15 @@ class FilterIncomingOrdersRequest extends FormRequest
     {
         return [
             'store_id' => ['nullable', 'integer'],
-            'status' => ['nullable', Rule::enum(PurchaseOrderStatus::class)->only([
-                PurchaseOrderStatus::DRAFT,
-                PurchaseOrderStatus::ORDERED,
-                PurchaseOrderStatus::PARTIALLY_RECEIVED,
-                PurchaseOrderStatus::COMPLETED,
-                PurchaseOrderStatus::CANCELLED,
+            'status' => ['nullable', Rule::in([
+                'ALL',
+                PurchaseOrderStatus::DRAFT->value,
+                PurchaseOrderStatus::ORDERED->value,
+                PurchaseOrderStatus::PARTIALLY_RECEIVED->value,
+                PurchaseOrderStatus::COMPLETED->value,
+                PurchaseOrderStatus::CANCELLED->value,
             ])],
+            'keyword' => ['nullable', 'string', 'max:100'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
         ];
@@ -37,6 +39,7 @@ class FilterIncomingOrdersRequest extends FormRequest
             'date_from.date' => 'Format tanggal awal tidak valid.',
             'date_to.date' => 'Format tanggal akhir tidak valid.',
             'date_to.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.',
+            'keyword.max' => 'Kata kunci pencarian maksimal 100 karakter.',
         ];
     }
 }

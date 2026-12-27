@@ -12,6 +12,31 @@ receipt_items, activity_logs. UI: requests, bank-requests, orders dan incoming.
 
 ## Implemented current-source capability
 
+### Current working-tree reconciliation — 2026-12-23
+
+- Portal store menyebut nilai `central_stock` sebagai `Tersedia untuk Diajukan`.
+  Nilai tetap dihitung server melalui `CentralStockAvailability`, sementara detail
+  reservasi PR/PO tidak dibuka di portal store. Pesan placeholder, toast, dan
+  validasi submit diselaraskan dengan istilah availability.
+- Verifikasi `bun run check`, test frontend form (21 passed), `git diff --check`,
+  dan `bunx vite build` lulus.
+
+### Current working-tree reconciliation — 2026-12-23
+
+- Review PR pusat (`/central/requests/{id}`) kini mengganti kolom `Info Stok Toko`
+  dengan `Stok Pusat` (stok fisik pusat realtime dari `store_stocks` lewat
+  `stockChecks[].physical`), sementara `stockChecks[].available` tetap menjaga
+  banner dan guard approval kekurangan stok.
+- Form PR toko (`/store/requests/create` & edit) kini mempratinjau pengurangan
+  `Tersedia` secara langsung saat pengguna memilih barang/mengisi jumlah sebelum
+  submit, termasuk mencegah duplikasi baris item melebihi stok tersedia di sisi UI.
+- Aturan transaksi tidak diubah: reservasi sejak `SUBMITTED`, pembebasan saat
+  ditolak, dan pengurangan stok fisik pusat tetap saat konfirmasi penerimaan
+  (`ConfirmReceipt`).
+- Verifikasi: `PurchaseRequestProcessingTest` + `StockReservationTest` 25 passed /
+  273 assertions, Pint passed, `request-form.test.tsx` 21 passed / 97 expect() calls,
+  `bun run types:check` exit 0.
+
 ### Current working-tree reconciliation — 2026-11-29
 
 - Gate Excel final: `composer ci:check` exit 0; 217 feature / 2883 assertions,

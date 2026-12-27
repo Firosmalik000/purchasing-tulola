@@ -30,24 +30,40 @@ class PurchaseOrderController extends Controller
         $keyword = trim((string) ($filters['keyword'] ?? ''));
         $dateFrom = $filters['date_from'] ?? now()->startOfMonth()->toDateString();
         $dateTo = $filters['date_to'] ?? now()->endOfMonth()->toDateString();
+        $status = (string) ($filters['status'] ?? '') ?: PurchaseOrderStatus::DRAFT->value;
+
+        $baseQuery = PurchaseOrder::query()
+            ->when($dateFrom, fn ($query) => $query->where('order_date', '>=', $dateFrom))
+            ->when($dateTo, fn ($query) => $query->where('order_date', '<=', $dateTo))
+            ->when($keyword !== '', fn ($query) => $query->where(fn ($search) => $search
+                ->where('number', 'like', "%{$keyword}%")
+                ->orWhereHas('purchaseRequest', fn ($requests) => $requests->where('number', 'like', "%{$keyword}%")
+                    ->orWhereHas('store', fn ($stores) => $stores->where('name', 'like', "%{$keyword}%")->orWhere('code', 'like', "%{$keyword}%")))));
+
+        $statusRows = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $statusCounts = ['ALL' => 0];
+        foreach (PurchaseOrderStatus::cases() as $case) {
+            $count = (int) ($statusRows[$case->value] ?? 0);
+            $statusCounts[$case->value] = $count;
+            $statusCounts['ALL'] += $count;
+        }
 
         return Inertia::render('central/orders/index', [
-            'orders' => PurchaseOrder::query()->with(['purchaseRequest.store:id,code,name', 'creator:id,name'])->withCount('items')
-                ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-                ->when($dateFrom, fn ($query) => $query->whereDate('order_date', '>=', $dateFrom))
-                ->when($dateTo, fn ($query) => $query->whereDate('order_date', '<=', $dateTo))
-                ->when($keyword !== '', fn ($query) => $query->where(fn ($search) => $search
-                    ->where('number', 'like', "%{$keyword}%")
-                    ->orWhereHas('purchaseRequest', fn ($requests) => $requests->where('number', 'like', "%{$keyword}%")
-                        ->orWhereHas('store', fn ($stores) => $stores->where('name', 'like', "%{$keyword}%")->orWhere('code', 'like', "%{$keyword}%")))))
+            'orders' => (clone $baseQuery)->with(['purchaseRequest.store:id,code,name', 'creator:id,name'])->withCount('items')
+                ->when($status !== 'ALL', fn ($query) => $query->where('status', $status))
                 ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [PurchaseOrderStatus::DRAFT->value])
                 ->latest('order_date')
                 ->latest('created_at')
                 ->latest('id')
                 ->paginate(Paging::perPage($request))->withQueryString(),
-            'statuses' => collect(PurchaseOrderStatus::cases())->map(fn ($status) => ['value' => $status->value, 'label' => $status->label()]),
+            'statusCounts' => $statusCounts,
+            'statuses' => collect(PurchaseOrderStatus::cases())->map(fn ($case) => ['value' => $case->value, 'label' => $case->label()]),
             'filters' => [
-                'status' => (string) ($filters['status'] ?? ''),
+                'status' => $status,
                 'keyword' => $keyword,
                 'date_from' => (string) $dateFrom,
                 'date_to' => (string) $dateTo,

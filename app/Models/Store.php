@@ -22,9 +22,14 @@ class Store extends Model
 
     public static function centralStore(): ?self
     {
-        return static::query()->where('is_active', true)
-            ->where(fn ($q) => $q->where('code', 'HO-JKT')->orWhere('name', 'like', '%Head Office%')->orWhere('name', 'like', '%Pusat%'))
-            ->first();
+        return static::query()
+            ->where('is_active', true)
+            ->where('code', 'HO-JKT')
+            ->first()
+            ?? static::query()
+                ->where('is_active', true)
+                ->where(fn ($q) => $q->where('name', 'like', '%Head Office%')->orWhere('name', 'like', '%Pusat%'))
+                ->first();
     }
 
     /** @return BelongsToMany<User, $this> */

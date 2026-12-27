@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             ItemCategorySeeder::class,
             ItemSeeder::class,
             DevelopmentUserSeeder::class,
+            ProductionTrackingSeeder::class,
+            ProductionDumpSeeder::class,
         ]);
     }
 }

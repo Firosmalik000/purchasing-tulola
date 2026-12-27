@@ -11,6 +11,25 @@ dokumen berada dalam `resources/views/`. Data dibaca dari tabel purchasing/inven
 
 ## Implemented current-source capability
 
+### Current working-tree reconciliation — 2026-12-23
+
+- Dasar periode laporan dibuat eksplisit tanpa menambah rentang tanggal kedua.
+  Metadata report dan konteks dokumen kini menampilkan `Tanggal Order`, `Tanggal
+  Permintaan`, `Tanggal Penerimaan`, `Tanggal Mutasi Stok`, `Tanggal Item
+  Permintaan`, atau `Snapshot Posisi Stok` sesuai jenis laporan. Header drawer
+  menampilkan label tersebut di depan rentang tanggal, sedangkan laporan stok
+  tetap menyatakan posisi saat ini.
+- Test TypeScript dan `git diff --check` lulus. Test feature belum dapat dijalankan
+  karena dependency Composer/vendor pada working tree belum tersedia.
+
+### Current working-tree reconciliation — 2026-12-23
+
+- Optimasi performa tanpa mengubah metrik/filter/alur:
+  - `CentralDashboardController` dan `StoreDashboardController` mengganti loop tren 6 bulan (12 `COUNT(*)`) menjadi 2 query agregasi `GROUP BY` bulan (`DATE_FORMAT` MySQL / `strftime` SQLite).
+  - `CentralDashboardController` memakai ulang hasil `CriticalStockService` via `$request->attributes` untuk `HandleInertiaRequests`.
+  - `BuildManagementReport::stockVsStandard()` membatasi query `StoreStock` ke `store_id` dan `item_id` dari hasil standar stok aktif.
+- Verifikasi terarah: 54 test / 1545 assertions lulus (`DashboardTest`, `InventoryManagementTest`, `ManagementReportTest`, `StockReservationTest`), Pint lulus, `git diff --check` lulus.
+
 ### Current working-tree reconciliation — 2026-11-29
 
 - Gate koreksi nama: composer ci:check exit 0; 217 feature / 2883 assertions dan

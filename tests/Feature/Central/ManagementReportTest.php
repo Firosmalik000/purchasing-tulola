@@ -43,6 +43,8 @@ class ManagementReportTest extends TestCase
         ]))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('central/reports/index')
             ->has('reportTypes', count(ManagementReportType::cases()))
+            ->where('report.period_label', 'Tanggal Order')
+            ->where('report.context.Dasar Periode', 'Tanggal Order')
             ->where('report.context.Cakupan Toko', 'Semua Toko')
             ->where('report.context.Toko Bertransaksi', '2 toko')
             ->where('report.context.Dokumen Sumber', '1 PO · 3 PR')

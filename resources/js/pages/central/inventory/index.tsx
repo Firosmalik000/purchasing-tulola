@@ -1,5 +1,4 @@
 import { DateRangePicker } from '@/components/ui/date-range-picker';
-import { Timeline } from '@/components/common/timeline';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DataTableRow } from '@/components/common/data-table-row';
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/common/drawer';
@@ -10,7 +9,7 @@ import {
 } from '@/components/common/pagination-links';
 import { CatalogItemSelect } from '@/components/store/catalog-item-select';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -128,7 +127,7 @@ type Props = {
         total?: number;
     };
     categories?: { id: number; name: string }[];
-    allItems: SimpleItem[];
+    allItems?: SimpleItem[];
     movements: {
         data: Movement[];
         links: PaginationLink[];
@@ -136,7 +135,7 @@ type Props = {
         per_page?: number;
         total?: number;
     };
-    suppliers: { id: number; code: string; name: string }[];
+    suppliers?: { id: number; code: string; name: string }[];
     movementTypes: { value: string; label: string }[];
     filters: {
         search: string;
@@ -160,9 +159,9 @@ export default function InventoryIndex({
     selectedStoreId,
     items,
     categories = [],
-    allItems,
+    allItems = [],
     movements,
-    suppliers,
+    suppliers = [],
     movementTypes,
     filters,
 }: Props) {
@@ -177,9 +176,19 @@ export default function InventoryIndex({
     const activeTab = filters.tab || 'stocks';
 
     const [stockModalItem, setStockModalItem] = useState<Item | null>(null);
+    const [stockMode, setStockMode] = useState<'add' | 'set'>('add');
+    const [stockQtyInput, setStockQtyInput] = useState<string>('');
+    const [stockSetType, setStockSetType] = useState<string>('CORRECTION');
     const [standardModalItem, setStandardModalItem] = useState<Item | null>(
         null,
     );
+
+    const openStockModal = (item: Item) => {
+        setStockMode('add');
+        setStockQtyInput('');
+        setStockSetType('CORRECTION');
+        setStockModalItem(item);
+    };
 
     // Bulk Stock Addition Modal State
     const [bulkModalOpen, setBulkModalOpen] = useState(false);
@@ -192,6 +201,7 @@ export default function InventoryIndex({
     const [bulkRows, setBulkRows] = useState<BulkRow[]>([]);
     const [bulkSubmitting, setBulkSubmitting] = useState(false);
     const [bulkError, setBulkError] = useState<string | null>(null);
+    const [bulkOptionsLoaded, setBulkOptionsLoaded] = useState(false);
 
     // Detail Modal State for Transaction
     const [detailMovement, setDetailMovement] = useState<Movement | null>(null);
@@ -214,6 +224,24 @@ export default function InventoryIndex({
             setBulkRows([]);
         }
         setBulkModalOpen(true);
+
+        if (!bulkOptionsLoaded) {
+            router.reload({
+                only: ['allItems', 'suppliers'],
+                onSuccess: (page) => {
+                    setBulkOptionsLoaded(true);
+                    const loadedItems =
+                        (page.props.allItems as SimpleItem[] | undefined) ?? [];
+                    if (loadedItems.length > 0) {
+                        setBulkRows((rows) =>
+                            rows.length > 0
+                                ? rows
+                                : [{ item_id: loadedItems[0].id, quantity: 1 }],
+                        );
+                    }
+                },
+            });
+        }
     };
 
     const handleAddBulkRow = () => {
@@ -375,7 +403,7 @@ export default function InventoryIndex({
     return (
         <>
             <Head title="Manajemen Inventaris Stok & Mutasi" />
-            <main className="flex flex-1 flex-col gap-6 p-4 md:p-8">
+            <main className="flex flex-1 flex-col gap-5 p-4 md:p-6">
                 <PageHeader
                     badge="Inventaris Pusat"
                     title="Stok & Mutasi Pusat"
@@ -460,279 +488,322 @@ export default function InventoryIndex({
                     }
                 />
 
-                {/* Filter and Tab Controller Card */}
+                {/* Filter Card (terpisah dari card datatable) */}
                 <Card className="border-border/70 shadow-xs">
-                    <CardContent className="p-4">
-                        <div className="flex flex-col gap-4">
-                            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                                <div className="flex items-center gap-2">
-                                    <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                        <Warehouse className="size-4" />
-                                    </div>
-                                    <div>
-                                        <div className="text-xs font-semibold text-foreground">
-                                            {activeStore?.name ??
-                                                'Gudang Pusat (HO)'}
-                                        </div>
-                                        <div className="font-mono text-[11px] text-muted-foreground">
-                                            {activeStore?.code ?? 'HO-JKT'}{' '}
-                                            &bull; Stok & Riwayat Internal Pusat
-                                        </div>
-                                    </div>
+                    <CardContent className="p-3.5">
+                        {activeTab === 'stocks' ? (
+                            <Form
+                                action="/central/inventory"
+                                method="get"
+                                className="flex flex-wrap items-center gap-2"
+                            >
+                                <input type="hidden" name="tab" value="stocks" />
+                                <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+                                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                                    <Input
+                                        name="search"
+                                        defaultValue={filters.search}
+                                        placeholder="Cari SKU atau nama barang..."
+                                        className="h-8.5 w-full pl-8 text-xs"
+                                    />
                                 </div>
 
-                                <Form
-                                    action="/central/inventory"
-                                    method="get"
-                                    className="flex flex-wrap items-center gap-2"
+                                <select
+                                    name="category_id"
+                                    defaultValue={filters.category_id ?? ''}
+                                    className="h-8.5 w-auto rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                    aria-label="Filter kategori"
                                 >
-                                    <input
-                                        type="hidden"
-                                        name="tab"
-                                        value={activeTab}
-                                    />
-                                    {filters.movement_type && (
-                                        <input
-                                            type="hidden"
-                                            name="movement_type"
-                                            value={filters.movement_type}
-                                        />
-                                    )}
-                                    {filters.date_from && (
-                                        <input
-                                            type="hidden"
-                                            name="date_from"
-                                            value={filters.date_from}
-                                        />
-                                    )}
-                                    {filters.date_to && (
-                                        <input
-                                            type="hidden"
-                                            name="date_to"
-                                            value={filters.date_to}
-                                        />
-                                    )}
-                                    <div className="relative min-w-[160px] flex-1 sm:w-52 sm:flex-initial">
-                                        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                                        <Input
-                                            name="search"
-                                            defaultValue={filters.search}
-                                            placeholder="Cari SKU atau nama..."
-                                            className="h-8.5 w-full pl-8 text-xs"
-                                        />
-                                    </div>
+                                    <option value="">Semua Kategori</option>
+                                    {categories.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </select>
 
-                                    <select
-                                        name="category_id"
-                                        defaultValue={filters.category_id ?? ''}
-                                        className="h-8.5 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                        aria-label="Filter kategori"
-                                    >
-                                        <option value="">Semua Kategori</option>
-                                        {categories.map((c) => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                <select
+                                    name="status"
+                                    defaultValue={filters.status ?? ''}
+                                    className="h-8.5 w-auto rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                    aria-label="Filter status"
+                                >
+                                    <option value="">Semua Status</option>
+                                    <optgroup label="Status Stok">
+                                        <option value="aman">Stok Aman</option>
+                                        <option value="restock">Perlu Restock</option>
+                                        <option value="kritis">Stok Kritis (≤ Min)</option>
+                                        <option value="habis">Stok Habis (0)</option>
+                                    </optgroup>
+                                    <optgroup label="Status Master Item">
+                                        <option value="active">Item Aktif</option>
+                                        <option value="inactive">Item Nonaktif</option>
+                                    </optgroup>
+                                </select>
 
-                                    <select
-                                        name="status"
-                                        defaultValue={filters.status ?? ''}
-                                        className="h-8.5 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                        aria-label="Filter status"
-                                    >
-                                        <option value="">Semua Status</option>
-                                        <optgroup label="Status Stok">
-                                            <option value="aman">Stok Aman</option>
-                                            <option value="restock">Perlu Restock</option>
-                                            <option value="kritis">Stok Kritis (≤ Min)</option>
-                                            <option value="habis">Stok Habis (0)</option>
-                                        </optgroup>
-                                        <optgroup label="Status Master Item">
-                                            <option value="active">Item Aktif</option>
-                                            <option value="inactive">Item Nonaktif</option>
-                                        </optgroup>
-                                    </select>
+                                <Button
+                                    size="sm"
+                                    type="submit"
+                                    className="h-8.5 shrink-0 px-3 text-xs font-medium shadow-xs"
+                                >
+                                    Filter
+                                </Button>
 
+                                {(filters.search || filters.category_id || filters.status) && (
                                     <Button
+                                        variant="ghost"
                                         size="sm"
-                                        type="submit"
-                                        className="h-8.5 px-3 text-xs font-medium shadow-xs"
+                                        className="h-8.5 shrink-0 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                        asChild
                                     >
-                                        Filter
+                                        <a href="/central/inventory?tab=stocks">
+                                            <RotateCcw className="mr-1 size-3" />
+                                            Reset
+                                        </a>
                                     </Button>
+                                )}
+                            </Form>
+                        ) : (
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    const form = e.currentTarget;
+                                    const searchVal = (
+                                        form.elements.namedItem('search') as HTMLInputElement
+                                    )?.value;
+                                    const dateFromVal = (
+                                        form.elements.namedItem('date_from') as HTMLInputElement
+                                    )?.value;
+                                    const dateToVal = (
+                                        form.elements.namedItem('date_to') as HTMLInputElement
+                                    )?.value;
+                                    const moveTypeVal = (
+                                        form.elements.namedItem('movement_type') as HTMLSelectElement
+                                    )?.value;
+                                    router.get(
+                                        '/central/inventory',
+                                        {
+                                            tab: 'history',
+                                            search: searchVal || undefined,
+                                            movement_type: moveTypeVal || undefined,
+                                            date_from: dateFromVal || undefined,
+                                            date_to: dateToVal || undefined,
+                                        },
+                                        {
+                                            only: ['items', 'movements', 'filters'],
+                                            preserveState: true,
+                                            replace: true,
+                                        },
+                                    );
+                                }}
+                                className="flex flex-wrap items-center gap-2"
+                            >
+                                <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
+                                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                                    <Input
+                                        name="search"
+                                        defaultValue={filters.search}
+                                        placeholder="Cari SKU atau nama barang..."
+                                        className="h-8.5 w-full pl-8 text-xs"
+                                    />
+                                </div>
 
-                                    {(filters.search || filters.category_id || filters.status) && (
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-8.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                            asChild
-                                        >
-                                            <a href={`/central/inventory?tab=${activeTab}`}>
-                                                <RotateCcw className="mr-1 size-3" />
-                                                Reset
-                                            </a>
-                                        </Button>
-                                    )}
-                                </Form>
-                            </div>
+                                <div className="w-full shrink-0 sm:w-60">
+                                    <DateRangePicker
+                                        key={`${filters.date_from}:${filters.date_to}`}
+                                        defaultValue={{
+                                            from: filters.date_from ?? '',
+                                            to: filters.date_to ?? '',
+                                        }}
+                                    />
+                                </div>
 
-                            {/* Tab Switcher */}
-                            <div className="flex scrollbar-none overflow-x-auto border-b border-border/60 whitespace-nowrap">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        router.get(
-                                            '/central/inventory',
-                                            {
-                                                tab: 'stocks',
-                                                search:
-                                                    filters.search || undefined,
-                                                category_id:
-                                                    filters.category_id ||
-                                                    undefined,
-                                                status:
-                                                    filters.status || undefined,
-                                            },
-                                            {
-                                                preserveState: true,
-                                                replace: true,
-                                            },
-                                        )
-                                    }
-                                    className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
-                                        activeTab === 'stocks'
-                                            ? 'border-primary text-primary'
-                                            : 'border-transparent text-muted-foreground hover:text-foreground'
-                                    }`}
+                                <select
+                                    name="movement_type"
+                                    defaultValue={filters.movement_type || ''}
+                                    className="h-8.5 w-auto rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                    aria-label="Filter tipe mutasi"
                                 >
-                                    <Warehouse className="size-3.5" />
-                                    Stok Barang ({items.total ?? items.data.length})
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        router.get(
-                                            '/central/inventory',
-                                            {
-                                                tab: 'history',
-                                                search:
-                                                    filters.search || undefined,
-                                                category_id:
-                                                    filters.category_id ||
-                                                    undefined,
-                                                status:
-                                                    filters.status || undefined,
-                                                movement_type:
-                                                    filters.movement_type ||
-                                                    undefined,
-                                                date_from:
-                                                    filters.date_from ||
-                                                    undefined,
-                                                date_to:
-                                                    filters.date_to ||
-                                                    undefined,
-                                            },
-                                            {
-                                                preserveState: true,
-                                                replace: true,
-                                            },
-                                        )
-                                    }
-                                    className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
-                                        activeTab === 'history'
-                                            ? 'border-primary text-primary'
-                                            : 'border-transparent text-muted-foreground hover:text-foreground'
-                                    }`}
+                                    <option value="">Semua Tipe Mutasi</option>
+                                    {movementTypes.map((mt) => (
+                                        <option key={mt.value} value={mt.value}>
+                                            {mt.label}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    className="h-8.5 shrink-0 px-3 text-xs font-medium shadow-xs"
                                 >
-                                    <History className="size-3.5" />
-                                    Riwayat Tambah Stok & Mutasi (
-                                    {movements.total ?? movements.data.length})
-                                </button>
-                            </div>
-                        </div>
+                                    Filter
+                                </Button>
+
+                                {(filters.search || filters.movement_type) && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                            router.get(
+                                                '/central/inventory',
+                                                { tab: 'history' },
+                                                {
+                                                    only: ['items', 'movements', 'filters'],
+                                                    preserveState: true,
+                                                    replace: true,
+                                                },
+                                            );
+                                        }}
+                                        className="h-8.5 shrink-0 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                    >
+                                        <RotateCcw className="mr-1 size-3" />
+                                        Reset
+                                    </Button>
+                                )}
+                            </form>
+                        )}
                     </CardContent>
                 </Card>
 
-                {/* TAB 1: Posisi Saldo Stok Barang (Murni Tracking Stok) */}
-                {activeTab === 'stocks' && (
-                    <Card className="border-border/70 shadow-xs">
-                        <CardHeader className="flex flex-col gap-3 border-b border-border/50 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-center gap-2">
-                                <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                    <Warehouse className="size-3.5" />
+                {/* DataTable Card: Tabs + Table + Pagination */}
+                <Card className="overflow-hidden border-border/70 shadow-xs">
+                    {/* Header: Tabs left, Store badge & Export right */}
+                    <div className="flex flex-col gap-2 border-b border-border/60 px-4 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex scrollbar-none overflow-x-auto whitespace-nowrap">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.get(
+                                        '/central/inventory',
+                                        {
+                                            tab: 'stocks',
+                                            search: filters.search || undefined,
+                                            category_id: filters.category_id || undefined,
+                                            status: filters.status || undefined,
+                                        },
+                                        {
+                                            only: ['items', 'movements', 'filters'],
+                                            preserveState: true,
+                                            replace: true,
+                                        },
+                                    )
+                                }
+                                className={`flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
+                                    activeTab === 'stocks'
+                                        ? 'border-primary text-primary'
+                                        : 'border-transparent text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                <Warehouse className="size-3.5" />
+                                Stok Barang ({items.total ?? items.data.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.get(
+                                        '/central/inventory',
+                                        {
+                                            tab: 'history',
+                                            search: filters.search || undefined,
+                                            category_id: filters.category_id || undefined,
+                                            status: filters.status || undefined,
+                                            movement_type: filters.movement_type || undefined,
+                                            date_from: filters.date_from || undefined,
+                                            date_to: filters.date_to || undefined,
+                                        },
+                                        {
+                                            only: ['items', 'movements', 'filters'],
+                                            preserveState: true,
+                                            replace: true,
+                                        },
+                                    )
+                                }
+                                className={`flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
+                                    activeTab === 'history'
+                                        ? 'border-primary text-primary'
+                                        : 'border-transparent text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                <History className="size-3.5" />
+                                Riwayat Mutasi ({movements.total ?? movements.data.length})
+                            </button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pb-2 sm:pb-0">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                                <Warehouse className="size-3 text-primary" />
+                                {activeStore?.code ?? 'HO-JKT'}
+                            </span>
+                            {activeTab === 'stocks' && (
+                                <div className="flex items-center gap-0.5 text-xs">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                        asChild
+                                    >
+                                        <a
+                                            href={`/central/inventory/print${exportQuery}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            title="Cetak Lembar Laporan"
+                                        >
+                                            <Printer className="mr-1 size-3 text-purple-600 dark:text-purple-400" />
+                                            Cetak
+                                        </a>
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                        asChild
+                                    >
+                                        <a
+                                            href={`/central/inventory/pdf${exportQuery}`}
+                                            title="Unduh Dokumen PDF"
+                                        >
+                                            <FileDown className="mr-1 size-3 text-rose-600 dark:text-rose-400" />
+                                            PDF
+                                        </a>
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                        asChild
+                                    >
+                                        <a
+                                            href={`/central/inventory/excel${exportQuery}`}
+                                            title="Export Excel .xlsx"
+                                        >
+                                            <FileSpreadsheet className="mr-1 size-3 text-emerald-600 dark:text-emerald-400" />
+                                            Excel
+                                        </a>
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                        asChild
+                                    >
+                                        <a
+                                            href={`/central/inventory/csv${exportQuery}`}
+                                            title="Export CSV"
+                                        >
+                                            <FileText className="mr-1 size-3 text-sky-600 dark:text-sky-400" />
+                                            CSV
+                                        </a>
+                                    </Button>
                                 </div>
-                                <CardTitle className="text-sm font-semibold">
-                                    Posisi Stok Barang Pusat (
-                                    {activeStore?.name ?? 'Pusat'})
-                                </CardTitle>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                                <span className="hidden text-[11px] font-medium text-muted-foreground md:inline">
-                                    Aksi Laporan:
-                                </span>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                    asChild
-                                >
-                                    <a
-                                        href={`/central/inventory/print${exportQuery}`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        title="Cetak Lembar Laporan"
-                                    >
-                                        <Printer className="mr-1 size-3 text-purple-600 dark:text-purple-400" />
-                                        Cetak
-                                    </a>
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                    asChild
-                                >
-                                    <a
-                                        href={`/central/inventory/pdf${exportQuery}`}
-                                        title="Unduh Dokumen PDF"
-                                    >
-                                        <FileDown className="mr-1 size-3 text-rose-600 dark:text-rose-400" />
-                                        PDF
-                                    </a>
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                    asChild
-                                >
-                                    <a
-                                        href={`/central/inventory/excel${exportQuery}`}
-                                        title="Export Excel .xlsx"
-                                    >
-                                        <FileSpreadsheet className="mr-1 size-3 text-emerald-600 dark:text-emerald-400" />
-                                        Excel
-                                    </a>
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                    asChild
-                                >
-                                    <a
-                                        href={`/central/inventory/csv${exportQuery}`}
-                                        title="Export CSV"
-                                    >
-                                        <FileText className="mr-1 size-3 text-sky-600 dark:text-sky-400" />
-                                        CSV
-                                    </a>
-                                </Button>
-                            </div>
-                        </CardHeader>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* TAB 1: Posisi Saldo Stok Barang */}
+                    {activeTab === 'stocks' && (
+                        <>
 
                         {(() => {
                             const criticalCount = items.data.filter((item) => {
@@ -852,7 +923,7 @@ export default function InventoryIndex({
                                                     <DataTableRow
                                                         key={item.id}
                                                         className={`transition-colors ${isAlert ? 'bg-rose-500/5 hover:bg-rose-500/10' : 'hover:bg-muted/20'}`}
-                                                     onOpen={() => setStockModalItem(item)}>
+                                                     onOpen={() => openStockModal(item)}>
                                                         <TableCell className="px-3 py-3 text-center font-mono text-muted-foreground">
                                                             {rowNumber}
                                                         </TableCell>
@@ -947,7 +1018,7 @@ export default function InventoryIndex({
                                                                     <DropdownMenuSeparator />
                                                                     <DropdownMenuItem
                                                                         onClick={() =>
-                                                                            setStockModalItem(
+                                                                            openStockModal(
                                                                                 item,
                                                                             )
                                                                         }
@@ -981,160 +1052,141 @@ export default function InventoryIndex({
                                 <PaginationLinks pagination={items} />
                             </div>
                         </CardContent>
-                    </Card>
+                    </>
                 )}
 
-                {/* TAB 2: Riwayat Tambah Stok & Mutasi (Murni Audit Pergerakan Stok) */}
+                {/* TAB 2: Riwayat Tambah Stok & Mutasi */}
                 {activeTab === 'history' && (
-                    <Card className="border-border/70 shadow-xs">
-                        <CardHeader className="border-b border-border/50 py-3.5">
-                            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                                <div className="flex items-center gap-2">
-                                    <div className="flex size-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                                        <History className="size-3.5" />
-                                    </div>
-                                    <div>
-                                        <CardTitle className="text-sm font-semibold">
-                                            Riwayat Transaksi Stok (
-                                            {activeStore?.name ?? 'Pusat'})
-                                        </CardTitle>
+                    <CardContent className="p-0">
+                            <div className="overflow-x-auto">
+                                <Table className="w-full text-left text-xs">
+                                    <TableHeader className="border-b border-border/60 bg-muted/40 font-semibold tracking-wider text-muted-foreground uppercase">
+                                        <TableRow>
+                                            <TableHead className="w-12 px-3 py-3 text-center">#</TableHead>
+                                            <TableHead className="px-4 py-3">Referensi & Tanggal</TableHead>
+                                            <TableHead className="px-4 py-3">Barang & SKU</TableHead>
+                                            <TableHead className="px-3 py-3 text-center">Tipe</TableHead>
+                                            <TableHead className="px-4 py-3 text-right">Perubahan</TableHead>
+                                            <TableHead className="px-4 py-3">Alasan & Oleh</TableHead>
+                                            <TableHead className="w-16 px-3 py-3 text-center">Aksi</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/50">
+                                        {movements.data.length === 0 ? (
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={7}
+                                                    className="p-8 text-center text-muted-foreground"
+                                                >
+                                                    Belum ada riwayat pergerakan atau penambahan
+                                                    stok untuk gudang pusat pada periode ini.
+                                                </TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            movements.data.map((movement, index) => {
+                                                const movPage = movements.current_page || 1;
+                                                const movPerPage = movements.per_page || 20;
+                                                const diff = Number(movement.quantity_difference);
+                                                const itemSummary =
+                                                    movement.items && movement.items.length > 1
+                                                        ? movement.items.map((it) => it.name).join(', ')
+                                                        : null;
+                                                const formattedDate = new Intl.DateTimeFormat('id-ID', {
+                                                    day: '2-digit',
+                                                    month: 'short',
+                                                    year: 'numeric',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                }).format(new Date(movement.created_at));
 
-                                    </div>
-                                </div>
-
-                                {/* Filters: Date Range + Movement Type */}
-                                <form
-                                    onSubmit={(e) => {
-                                        e.preventDefault();
-                                        const form = e.currentTarget;
-                                        const dateFromVal = (
-                                            form.elements.namedItem(
-                                                'date_from',
-                                            ) as HTMLInputElement
-                                        )?.value;
-                                        const dateToVal = (
-                                            form.elements.namedItem(
-                                                'date_to',
-                                            ) as HTMLInputElement
-                                        )?.value;
-                                        const moveTypeVal = (
-                                            form.elements.namedItem(
-                                                'movement_type',
-                                            ) as HTMLSelectElement
-                                        )?.value;
-                                        router.get(
-                                            '/central/inventory',
-                                            {
-                                                tab: 'history',
-                                                search:
-                                                    filters.search || undefined,
-                                                movement_type:
-                                                    moveTypeVal || undefined,
-                                                date_from:
-                                                    dateFromVal || undefined,
-                                                date_to: dateToVal || undefined,
-                                            },
-                                            {
-                                                preserveState: true,
-                                                replace: true,
-                                            },
-                                        );
-                                    }}
-                                    className="flex flex-wrap items-center gap-2"
-                                >
-                                    {/* Integrated Date Range Pill */}
-                                    <div className="w-full min-w-0 sm:w-64">
-                                        <DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} />
-                                    </div>
-
-                                    {/* Movement Type Select */}
-                                    <select
-                                        name="movement_type"
-                                        className="form-select-custom h-8 rounded-lg border border-border/70 bg-background px-2.5 text-xs shadow-2xs"
-                                        defaultValue={
-                                            filters.movement_type || ''
-                                        }
-                                    >
-                                        <option value="">
-                                            Semua Tipe Mutasi
-                                        </option>
-                                        {movementTypes.map((mt) => (
-                                            <option
-                                                key={mt.value}
-                                                value={mt.value}
-                                            >
-                                                {mt.label}
-                                            </option>
-                                        ))}
-                                    </select>
-
-                                    {/* Action Buttons */}
-                                    <Button
-                                        type="submit"
-                                        variant="secondary"
-                                        size="sm"
-                                        className="h-8 px-3 text-xs font-medium shadow-2xs"
-                                    >
-                                        Terapkan
-                                    </Button>
-
-                                    {(filters.movement_type ||
-                                        (filters.date_from &&
-                                            filters.date_from !== '') ||
-                                        (filters.date_to &&
-                                            filters.date_to !== '')) && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => {
-                                                router.get(
-                                                    '/central/inventory',
-                                                    { tab: 'history' },
-                                                    {
-                                                        preserveState: true,
-                                                        replace: true,
-                                                    },
+                                                return (
+                                                    <DataTableRow
+                                                        key={movement.id}
+                                                        aria-label={`Detail transaksi ${movement.batch_number || movement.item?.name || movement.id}`}
+                                                        onOpen={() => setDetailMovement(movement)}
+                                                    >
+                                                        <TableCell className="px-3 py-3 text-center font-mono text-muted-foreground tabular-nums">
+                                                            {(movPage - 1) * movPerPage + index + 1}
+                                                        </TableCell>
+                                                        <TableCell className="px-4 py-3 whitespace-nowrap">
+                                                            <p className="font-mono font-semibold text-foreground">
+                                                                {movement.batch_number || `MOV-${movement.id}`}
+                                                            </p>
+                                                            <p className="text-[11px] text-muted-foreground">
+                                                                {formattedDate}
+                                                            </p>
+                                                        </TableCell>
+                                                        <TableCell className="max-w-64 px-4 py-3">
+                                                            <p className="truncate font-medium text-foreground">
+                                                                {movement.item?.name ?? '—'}
+                                                            </p>
+                                                            <p className="truncate text-[11px] text-muted-foreground">
+                                                                {itemSummary ? itemSummary : (
+                                                                    <span className="font-mono">{movement.item?.sku ?? '—'}</span>
+                                                                )}
+                                                            </p>
+                                                        </TableCell>
+                                                        <TableCell className="px-3 py-3 text-center whitespace-nowrap">
+                                                            {getMovementTypeBadge(movement.movement_type)}
+                                                        </TableCell>
+                                                        <TableCell className="px-4 py-3 text-right whitespace-nowrap">
+                                                            <p
+                                                                className={`font-mono font-semibold tabular-nums ${
+                                                                    diff < 0
+                                                                        ? 'text-rose-600 dark:text-rose-400'
+                                                                        : diff > 0
+                                                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                                                            : 'text-muted-foreground'
+                                                                }`}
+                                                            >
+                                                                {diff > 0 ? `+${formatQuantity(diff)}` : formatQuantity(diff)}
+                                                                {movement.item?.unit ? ` ${movement.item.unit}` : ''}
+                                                            </p>
+                                                            {movement.previous_quantity !== null &&
+                                                                movement.previous_quantity !== undefined &&
+                                                                movement.new_quantity !== null &&
+                                                                movement.new_quantity !== undefined && (
+                                                                    <p className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                                                                        {formatQuantity(movement.previous_quantity)} → {formatQuantity(movement.new_quantity)}
+                                                                    </p>
+                                                                )}
+                                                        </TableCell>
+                                                        <TableCell className="max-w-64 px-4 py-3">
+                                                            <p className="truncate text-foreground" title={movement.reason}>
+                                                                {movement.reason}
+                                                            </p>
+                                                            <p className="truncate text-[11px] text-muted-foreground">
+                                                                {[movement.creator?.name, movement.supplier?.name]
+                                                                    .filter(Boolean)
+                                                                    .join(' · ') || 'Sistem'}
+                                                            </p>
+                                                        </TableCell>
+                                                        <TableCell className="px-3 py-3 text-center">
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="size-8"
+                                                                aria-label="Detail Transaksi"
+                                                                onClick={() => setDetailMovement(movement)}
+                                                            >
+                                                                <Eye className="size-3.5" />
+                                                            </Button>
+                                                        </TableCell>
+                                                    </DataTableRow>
                                                 );
-                                            }}
-                                            className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                                            title="Reset filter"
-                                        >
-                                            <RotateCcw className="size-3" />
-                                            Reset
-                                        </Button>
-                                    )}
-                                </form>
+                                            })
+                                        )}
+                                    </TableBody>
+                                </Table>
                             </div>
-                        </CardHeader>
-
-                        <CardContent className="p-0">
-                            {movements.data.length === 0 ? (
-                                <p className="p-8 text-center text-xs text-muted-foreground">
-                                    Belum ada riwayat pergerakan atau penambahan
-                                    stok untuk gudang pusat pada periode ini.
-                                </p>
-                            ) : (
-                                <div className="p-5">
-                                    <Timeline label="Riwayat Transaksi Stok" events={movements.data.map((movement) => ({
-                                        id: movement.id, title: movement.batch_number || movement.item?.name || 'Transaksi stok',
-                                        occurred_at: movement.created_at, actor: movement.creator?.name, notes: movement.reason,
-                                        document: movement.reference_id ? `${movement.reference_type ?? 'Referensi'} #${movement.reference_id}` : undefined,
-                                        content: <div className="space-y-2">
-                                            <div className="flex flex-wrap items-center gap-2">{getMovementTypeBadge(movement.movement_type)}<strong className={Number(movement.quantity_difference) < 0 ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}>{Number(movement.quantity_difference) > 0 ? '+' : ''}{formatQuantity(movement.quantity_difference)}</strong><span className="text-xs text-muted-foreground">{movement.supplier?.name ?? 'Internal'}</span></div>
-                                            <p className="text-sm">{movement.items?.map((item) => `${item.name} (${item.sku})`).join(', ') || movement.item?.name}</p>
-                                            <Button type="button" variant="outline" size="sm" onClick={() => setDetailMovement(movement)}><Eye className="size-3.5" />Detail Transaksi</Button>
-                                        </div>,
-                                    }))} />
-                                </div>
-                            )}
 
                             <div className="border-t border-border/50 p-3">
                                 <PaginationLinks pagination={movements} pageName="movement_page" />
                             </div>
                         </CardContent>
-                    </Card>
-                )}
+                    )}
+                </Card>
             </main>
 
             {/* Modal: Tambah Stok Kolektif (Bulk Stock) */}
@@ -1411,7 +1463,7 @@ export default function InventoryIndex({
                 </DrawerContent>
             </Drawer>
 
-            {/* Modal: Sesuaikan Saldo Stok Tunggal (Murni Kuantitas) */}
+            {/* Drawer: Sesuaikan Stok Tunggal */}
             <Drawer
                 open={!!stockModalItem}
                 onOpenChange={(open) => !open && setStockModalItem(null)}
@@ -1427,125 +1479,228 @@ export default function InventoryIndex({
                                 : ''}
                         </DrawerDescription>
                     </DrawerHeader>
-                    {stockModalItem && (
-                        <Form
-                            action="/central/inventory/stock"
-                            method="put"
-                            onSuccess={() => setStockModalItem(null)}
-                            className="flex min-h-0 flex-1 flex-col"
-                        >
-                            <DrawerBody>
-                                <input
-                                type="hidden"
-                                name="store_id"
-                                value={selectedStoreId ?? ''}
-                            />
-                                <input
-                                type="hidden"
-                                name="item_id"
-                                value={stockModalItem.id}
-                            />
+                    {stockModalItem && (() => {
+                        const currentQty = Number(stockModalItem.stocks[0]?.quantity ?? 0);
+                        const parsedQty = Number.parseInt(stockQtyInput, 10);
+                        const validQty = Number.isFinite(parsedQty) && parsedQty >= 0 ? parsedQty : null;
+                        const deltaQty = validQty === null
+                            ? 0
+                            : stockMode === 'add'
+                                ? validQty
+                                : validQty - currentQty;
+                        const nextQty = stockMode === 'add'
+                            ? currentQty + Math.max(0, deltaQty)
+                            : (validQty ?? currentQty);
+                        const setTypes = movementTypes.filter((type) =>
+                            ['CORRECTION', 'MANUAL_UPDATE', 'OPENING_BALANCE', 'OTHER'].includes(type.value),
+                        );
 
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <div className="space-y-1">
-                                    <Label className="text-xs font-semibold">
-                                        Jumlah Stok Fisik Baru *
-                                    </Label>
-                                    <Input
-                                        name="quantity"
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        defaultValue={
-                                            stockModalItem.stocks[0]
-                                                ?.quantity ?? '0'
-                                        }
-                                        required
-                                        className="h-9 text-xs font-medium tabular-nums"
+                        return (
+                            <Form
+                                key={`${stockModalItem.id}-${stockMode}`}
+                                action="/central/inventory/stock"
+                                method="put"
+                                onSuccess={() => setStockModalItem(null)}
+                                className="flex min-h-0 flex-1 flex-col"
+                            >
+                                <DrawerBody className="space-y-4">
+                                    <input
+                                        type="hidden"
+                                        name="store_id"
+                                        value={selectedStoreId ?? ''}
                                     />
-                                </div>
-                                <div className="space-y-1">
-                                    <Label className="text-xs font-semibold">
-                                        Jenis Penyesuaian
-                                    </Label>
-                                    <select
+                                    <input
+                                        type="hidden"
+                                        name="item_id"
+                                        value={stockModalItem.id}
+                                    />
+                                    <input
+                                        type="hidden"
                                         name="movement_type"
-                                        defaultValue="CORRECTION"
-                                        className="form-select-custom h-9 w-full text-xs"
-                                    >
-                                        {movementTypes.map((type) => (
-                                            <option
-                                                key={type.value}
-                                                value={type.value}
+                                        value={stockMode === 'add' ? 'STOCK_IN' : stockSetType}
+                                    />
+
+                                    {/* Live Summary */}
+                                    <div className="grid grid-cols-3 divide-x divide-border/60 overflow-hidden rounded-lg border border-border/70 bg-muted/30">
+                                        <div className="p-3 text-center">
+                                            <span className="block text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+                                                Saat Ini
+                                            </span>
+                                            <span className="mt-0.5 block font-mono text-base font-semibold text-foreground tabular-nums">
+                                                {formatQuantity(currentQty)}
+                                            </span>
+                                        </div>
+                                        <div className="p-3 text-center">
+                                            <span className="block text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+                                                Perubahan
+                                            </span>
+                                            <span
+                                                className={`mt-0.5 block font-mono text-base font-semibold tabular-nums ${
+                                                    deltaQty > 0
+                                                        ? 'text-emerald-600 dark:text-emerald-400'
+                                                        : deltaQty < 0
+                                                            ? 'text-rose-600 dark:text-rose-400'
+                                                            : 'text-muted-foreground'
+                                                }`}
                                             >
-                                                {type.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
+                                                {deltaQty > 0 ? `+${formatQuantity(deltaQty)}` : formatQuantity(deltaQty)}
+                                            </span>
+                                        </div>
+                                        <div className="p-3 text-center">
+                                            <span className="block text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+                                                Stok Akhir
+                                            </span>
+                                            <span className="mt-0.5 block font-mono text-base font-bold text-primary tabular-nums">
+                                                {formatQuantity(nextQty)}
+                                            </span>
+                                        </div>
+                                    </div>
 
-                                <div className="space-y-1">
-                                <Label className="text-xs font-semibold">
-                                    Supplier (Opsional)
-                                </Label>
-                                <select
-                                    name="supplier_id"
-                                    defaultValue=""
-                                    className="form-select-custom h-9 w-full text-xs"
-                                >
-                                    <option value="">Tanpa supplier</option>
-                                    {suppliers.map((supplier) => (
-                                        <option
-                                            key={supplier.id}
-                                            value={supplier.id}
+                                    {/* Mode Switch */}
+                                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStockMode('add');
+                                                setStockQtyInput('');
+                                            }}
+                                            className={`rounded-md px-3 py-2 text-xs font-semibold transition-all ${
+                                                stockMode === 'add'
+                                                    ? 'bg-background text-foreground shadow-xs'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                            }`}
                                         >
-                                            {supplier.code} — {supplier.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                                            + Tambah Stok
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStockMode('set');
+                                                setStockQtyInput(String(currentQty));
+                                            }}
+                                            className={`rounded-md px-3 py-2 text-xs font-semibold transition-all ${
+                                                stockMode === 'set'
+                                                    ? 'bg-background text-foreground shadow-xs'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                            }`}
+                                        >
+                                            = Set Stok Opname
+                                        </button>
+                                    </div>
 
-                                <div className="space-y-1">
-                                <Label className="text-xs font-semibold">
-                                    Alasan Penyesuaian *
-                                </Label>
-                                <Input
-                                    name="reason"
-                                    required
-                                    placeholder="Contoh: Stok opname berkala / koreksi fisik"
-                                    className="h-9 text-xs"
-                                />
-                            </div>
+                                    <div className={`grid grid-cols-1 gap-3 ${stockMode === 'set' ? 'sm:grid-cols-2' : ''}`}>
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">
+                                                {stockMode === 'add'
+                                                    ? `Jumlah Ditambahkan (${stockModalItem.unit.symbol}) *`
+                                                    : `Jumlah Stok Fisik Baru (${stockModalItem.unit.symbol}) *`}
+                                            </Label>
+                                            <Input
+                                                name="quantity"
+                                                type="number"
+                                                min={stockMode === 'add' ? '1' : '0'}
+                                                step="1"
+                                                value={stockQtyInput}
+                                                onChange={(e) => setStockQtyInput(e.target.value)}
+                                                placeholder={stockMode === 'add' ? 'Contoh: 50' : String(currentQty)}
+                                                required
+                                                autoFocus
+                                                className="h-9 text-xs font-medium tabular-nums"
+                                            />
+                                        </div>
 
-                                <div className="space-y-1">
-                                <Label className="text-xs font-semibold">
-                                    Catatan Tambahan (Opsional)
-                                </Label>
-                                <Input
-                                    name="notes"
-                                    placeholder="Keterangan audit atau dokumen pendukung"
-                                    className="h-9 text-xs"
-                                />
-                            </div>
-                            </DrawerBody>
-                            <DrawerFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setStockModalItem(null)}
-                                >Tutup</Button>
-                                <Button
-                                    type="submit"
-                                    size="sm"
-                                    className="font-medium"
-                                >
-                                    Simpan Perubahan
-                                </Button>
-                            </DrawerFooter>
-                        </Form>
-                    )}</DrawerContent>
+                                        {stockMode === 'set' && (
+                                            <div className="space-y-1.5">
+                                                <Label className="text-xs font-semibold">
+                                                    Jenis Koreksi
+                                                </Label>
+                                                <select
+                                                    value={stockSetType}
+                                                    onChange={(e) => setStockSetType(e.target.value)}
+                                                    className="form-select-custom h-9 w-full text-xs"
+                                                >
+                                                    {setTypes.map((type) => (
+                                                        <option
+                                                            key={type.value}
+                                                            value={type.value}
+                                                        >
+                                                            {type.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs font-semibold">
+                                            Supplier (Opsional)
+                                        </Label>
+                                        <select
+                                            name="supplier_id"
+                                            defaultValue=""
+                                            className="form-select-custom h-9 w-full text-xs"
+                                        >
+                                            <option value="">Tanpa supplier</option>
+                                            {suppliers.map((supplier) => (
+                                                <option
+                                                    key={supplier.id}
+                                                    value={supplier.id}
+                                                >
+                                                    {supplier.code} — {supplier.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs font-semibold">
+                                            Alasan *
+                                        </Label>
+                                        <Input
+                                            name="reason"
+                                            required
+                                            placeholder={
+                                                stockMode === 'add'
+                                                    ? 'Contoh: Stok masuk dari supplier'
+                                                    : 'Contoh: Stok opname berkala / koreksi fisik'
+                                            }
+                                            className="h-9 text-xs"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs font-semibold">
+                                            Catatan Tambahan (Opsional)
+                                        </Label>
+                                        <Input
+                                            name="notes"
+                                            placeholder="Keterangan audit atau dokumen pendukung"
+                                            className="h-9 text-xs"
+                                        />
+                                    </div>
+                                </DrawerBody>
+                                <DrawerFooter>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setStockModalItem(null)}
+                                    >
+                                        Tutup
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        size="sm"
+                                        className="font-medium"
+                                    >
+                                        {stockMode === 'add' ? 'Tambah Stok' : 'Simpan Perubahan'}
+                                    </Button>
+                                </DrawerFooter>
+                            </Form>
+                        );
+                    })()}
+                </DrawerContent>
             </Drawer>
 
             {/* Modal: Atur Standar Minimum Khusus Toko */}

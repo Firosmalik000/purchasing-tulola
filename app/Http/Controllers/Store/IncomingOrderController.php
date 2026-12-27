@@ -34,13 +34,33 @@ class IncomingOrderController extends Controller
         $stores = $this->assignedStores($request);
         $store = $this->selectedStore($stores, (int) ($request->validated('store_id') ?? 0));
         $status = (string) ($request->validated('status') ?? '');
+        $keyword = trim((string) ($request->validated('keyword') ?? ''));
         $dateFrom = $request->validated('date_from') ?? now()->startOfMonth()->toDateString();
         $dateTo = $request->validated('date_to') ?? now()->endOfMonth()->toDateString();
-        $orders = PurchaseOrder::query()
-            ->whereIn('status', $status !== '' ? [$status] : $this->visibleStatuses())
+
+        $baseQuery = PurchaseOrder::query()
+            ->whereIn('status', $this->visibleStatuses())
             ->whereHas('items.allocations.purchaseRequestItem.purchaseRequest', fn (Builder $query) => $query->where('store_id', $store->id))
             ->when($dateFrom, fn ($query) => $query->whereDate('order_date', '>=', $dateFrom))
             ->when($dateTo, fn ($query) => $query->whereDate('order_date', '<=', $dateTo))
+            ->when($keyword !== '', fn ($query) => $query->where(fn ($search) => $search
+                ->where('number', 'like', "%{$keyword}%")
+                ->orWhereHas('items.allocations.purchaseRequestItem.purchaseRequest', fn ($requests) => $requests->where('store_id', $store->id)->where('number', 'like', "%{$keyword}%"))));
+
+        $statusRows = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $statusCounts = ['ALL' => 0];
+        foreach ($this->visibleStatuses() as $visibleStatus) {
+            $count = (int) ($statusRows[$visibleStatus] ?? 0);
+            $statusCounts[$visibleStatus] = $count;
+            $statusCounts['ALL'] += $count;
+        }
+
+        $orders = (clone $baseQuery)
+            ->when($status !== '' && $status !== 'ALL', fn ($query) => $query->where('status', $status))
             ->with([
                 'items:id,purchase_order_id,item_type,item_id,name,unit_id',
                 'items.item:id,sku,name',
@@ -59,6 +79,7 @@ class IncomingOrderController extends Controller
 
         return Inertia::render('store/incoming/index', [
             'orders' => $orders,
+            'statusCounts' => $statusCounts,
             'stores' => $stores,
             'selectedStoreId' => $store->id,
             'statuses' => collect($this->visibleStatuses())->map(fn (string $value) => [
@@ -66,6 +87,7 @@ class IncomingOrderController extends Controller
             ]),
             'filters' => [
                 'status' => $status,
+                'keyword' => $keyword,
                 'date_from' => (string) $dateFrom,
                 'date_to' => (string) $dateTo,
             ],

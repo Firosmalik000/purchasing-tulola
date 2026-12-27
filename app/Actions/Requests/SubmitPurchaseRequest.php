@@ -56,7 +56,7 @@ class SubmitPurchaseRequest
                         $first = $invalidItems[0];
                         $message = $first['available'] <= 0
                             ? "Item \"{$first['name']}\" yang di-request sedang tidak ada stok di Kantor Pusat."
-                            : "Stok item \"{$first['name']}\" di Kantor Pusat tidak mencukupi (Tersedia: {$first['available']}, Diminta: {$first['requested']}).";
+                            : "Item \"{$first['name']}\" tidak tersedia untuk diajukan (Tersedia: {$first['available']}, Diminta: {$first['requested']}).";
                     } else {
                         $lines = array_map(
                             fn ($i) => "• {$i['name']} (Tersedia: {$i['available']}, Diminta: {$i['requested']})",

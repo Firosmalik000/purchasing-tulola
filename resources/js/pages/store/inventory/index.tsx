@@ -53,7 +53,7 @@ export default function StoreInventory({
     return (
         <>
             <Head title="Monitoring Stok Toko" />
-            <main className="flex flex-1 flex-col gap-6 p-4 md:p-8">
+            <main className="flex flex-1 flex-col gap-5 p-4 md:p-6">
                 <PageHeader
                     badge="Inventaris"
                     title={`Stok Toko Cabang — ${currentStore ? `${currentStore.code} (${currentStore.name})` : ''}`}

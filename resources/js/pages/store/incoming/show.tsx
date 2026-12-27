@@ -254,7 +254,7 @@ export default function IncomingShow({
 
                 {/* Store Allocations Card */}
                 <Card className="border-border/70 shadow-xs">
-                    <CardHeader className="border-b border-border/50 px-5 py-3.5">
+                    <CardHeader className="border-b border-border/50 px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                             <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                 <Package className="size-3.5" />
@@ -265,7 +265,7 @@ export default function IncomingShow({
                         </div>
                     </CardHeader>
 
-                    <CardContent className="space-y-3 p-5">
+                    <CardContent className="space-y-3 p-3.5">
                         {purchaseOrder.lines.map((line) => {
                             const isFulfilled =
                                 Number(line.outstanding_quantity) <= 0;
@@ -350,7 +350,7 @@ export default function IncomingShow({
                 {/* Receiving Confirmation Form */}
                 {receiving && purchaseOrder.can_receive && (
                     <Card className="border-border/70 shadow-xs">
-                        <CardHeader className="border-b border-border/50 px-5 py-3.5">
+                        <CardHeader className="border-b border-border/50 px-4 py-2.5">
                             <div className="flex items-center gap-2.5">
                                 <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                                     <PackageCheck className="size-3.5" />
@@ -361,7 +361,7 @@ export default function IncomingShow({
                             </div>
                         </CardHeader>
 
-                        <CardContent className="p-5">
+                        <CardContent className="p-3.5">
                             {allReceived ? (
                                 <div className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-emerald-700 dark:text-emerald-300">
                                     <CheckCircle2 className="size-5 shrink-0" />
@@ -578,7 +578,7 @@ export default function IncomingShow({
                 <TimelineCard events={timeline} />
                 {/* Receiving Receipts History */}
                 <Card className="border-border/70 shadow-xs">
-                    <CardHeader className="border-b border-border/50 px-5 py-3.5">
+                    <CardHeader className="border-b border-border/50 px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                             <div className="flex size-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                                 <HistoryIcon className="size-3.5" />
@@ -589,7 +589,7 @@ export default function IncomingShow({
                         </div>
                     </CardHeader>
 
-                    <CardContent className="p-5">
+                    <CardContent className="p-3.5">
                         <Timeline label="Riwayat Tanda Terima" events={purchaseOrder.receipts.map((receipt) => ({
                             id: receipt.id, title: receipt.is_partial ? 'Penerimaan sebagian' : 'Penerimaan lengkap',
                             occurred_at: receipt.received_at, actor: receipt.receiver.name, document: receipt.number, notes: receipt.notes,
@@ -606,6 +606,6 @@ IncomingShow.layout = {
     breadcrumbs: [
         { title: 'Portal Toko', href: '/store/dashboard' },
         { title: 'Order Toko', href: '/store/incoming' },
-        { title: 'Detail', href: '#' },
+        { title: 'Detail Order', href: '#' },
     ],
 };

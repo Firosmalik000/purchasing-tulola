@@ -9,6 +9,7 @@ export function ReportDocumentInfo({ context }: Props) {
     if (Object.keys(context).length === 0) return null;
 
     const isRecap = 'Cakupan Toko' in context;
+    const entries = Object.entries(context);
 
     return (
         <Card className="gap-0 border-border/70 py-0 shadow-2xs">
@@ -26,18 +27,14 @@ export function ReportDocumentInfo({ context }: Props) {
             </CardHeader>
             <CardContent className="p-0">
                 <dl
-                    className={`grid grid-cols-2 divide-x divide-y divide-border/60 sm:grid-cols-3 ${
-                        Object.keys(context).length <= 5
-                            ? 'lg:grid-cols-5'
-                            : 'lg:grid-cols-6'
-                    }`}
+                    className="grid grid-cols-1 divide-x-0 divide-y divide-border/60 sm:grid-cols-2 lg:grid-cols-3 lg:divide-x"
                 >
-                    {Object.entries(context).map(([label, value]) => (
-                        <div key={label} className="min-w-0 p-2.5">
-                            <dt className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    {entries.map(([label, value]) => (
+                        <div key={label} className="min-w-0 p-3">
+                            <dt className="text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
                                 {label}
                             </dt>
-                            <dd className="mt-1 whitespace-normal break-words text-xs font-semibold text-foreground">
+                            <dd className="mt-1 whitespace-normal break-words text-xs font-semibold leading-4.5 text-foreground">
                                 {value || '—'}
                             </dd>
                         </div>

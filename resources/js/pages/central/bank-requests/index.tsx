@@ -654,3 +654,10 @@ export default function BankRequestIndex({
         </>
     );
 }
+
+BankRequestIndex.layout = {
+    breadcrumbs: [
+        { title: 'Portal Pusat', href: '/central/dashboard' },
+        { title: 'Bank Permintaan', href: '/central/bank-requests' },
+    ],
+};

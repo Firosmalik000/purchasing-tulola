@@ -9,9 +9,11 @@ import {
     MoreHorizontal,
     Pencil,
     Plus,
+    Search,
     Send,
     Store,
 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/common/empty-state';
 import { PageHeader } from '@/components/common/page-header';
 import {
@@ -49,9 +51,11 @@ type Props = {
     stores: Store[];
     selectedStoreId: number;
     statuses: { value: string; label: string }[];
+    statusCounts?: Record<string, number>;
     filters: {
         status: string;
         store_id?: string;
+        keyword?: string;
         date_from?: string;
         date_to?: string;
     };
@@ -62,10 +66,13 @@ export default function StoreRequestIndex({
     stores,
     selectedStoreId,
     statuses,
+    statusCounts = {},
     filters,
 }: Props) {
+    const activeStatus = filters.status || 'SUBMITTED';
+
     const hasActiveFilters = Boolean(
-        filters.status || filters.date_from || filters.date_to,
+        (activeStatus && activeStatus !== 'SUBMITTED') || filters.keyword || filters.date_from || filters.date_to,
     );
 
     const selectClass =
@@ -73,6 +80,23 @@ export default function StoreRequestIndex({
 
     const currentPage = requests.current_page || 1;
     const perPage = requests.per_page || 15;
+
+    const handleTabChange = (status: string) => {
+        router.get(
+            '/store/requests',
+            {
+                store_id: selectedStoreId || undefined,
+                keyword: filters.keyword || undefined,
+                status,
+                date_from: filters.date_from || undefined,
+                date_to: filters.date_to || undefined,
+            },
+            {
+                preserveState: true,
+                replace: true,
+            },
+        );
+    };
 
     const confirmAction = useConfirmation();
     return (
@@ -104,6 +128,20 @@ export default function StoreRequestIndex({
                             method="get"
                             className="flex flex-wrap items-center gap-2.5"
                         >
+                            <input
+                                type="hidden"
+                                name="status"
+                                value={activeStatus}
+                            />
+                            <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
+                                <Search className="absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
+                                <Input
+                                    name="keyword"
+                                    defaultValue={filters.keyword ?? ''}
+                                    placeholder="Cari nomor PR atau barang..."
+                                    className="h-8.5 pl-8 text-xs"
+                                />
+                            </div>
                             {stores.length > 1 && (
                                 <select
                                     name="store_id"
@@ -118,23 +156,6 @@ export default function StoreRequestIndex({
                                     ))}
                                 </select>
                             )}
-
-                            <select
-                                name="status"
-                                defaultValue={filters.status}
-                                className={selectClass}
-                                aria-label="Filter status"
-                            >
-                                <option value="">Semua status pengajuan</option>
-                                {statuses.map((status) => (
-                                    <option
-                                        key={status.value}
-                                        value={status.value}
-                                    >
-                                        {status.label}
-                                    </option>
-                                ))}
-                            </select>
 
                             <div className="w-full min-w-0 sm:w-64"><DateRangePicker key={`${filters.date_from}:${filters.date_to}`} defaultValue={{ from: filters.date_from ?? '', to: filters.date_to ?? '' }} /></div>
 
@@ -158,26 +179,72 @@ export default function StoreRequestIndex({
                     </CardContent>
                 </Card>
 
-                {requests.data.length === 0 ? (
-                    <EmptyState
-                        icon={ClipboardList}
-                        title="Belum ada permintaan"
-                        description={
-                            filters.status
-                                ? 'Tidak ada permintaan dengan status tersebut.'
-                                : 'Mulai buat draft permintaan pertama untuk kebutuhan toko cabang Anda.'
-                        }
-                        action={
-                            <Button asChild size="sm" className="h-8 text-xs">
-                                <Link href="/store/requests/create">
-                                    <Plus className="mr-1.5 size-3.5" />
-                                    Permintaan Baru
-                                </Link>
-                            </Button>
-                        }
-                    />
-                ) : (
-                    <Card className="overflow-hidden border border-border/70 shadow-2xs">
+                <Card className="overflow-hidden border border-border/70 shadow-2xs">
+                    <div
+                        role="tablist"
+                        aria-label="Filter status permintaan"
+                        className="flex scrollbar-none overflow-x-auto border-b border-border/60 bg-muted/20 px-2 whitespace-nowrap"
+                    >
+                        {[
+                            ...statuses.map((s) => ({
+                                value: s.value,
+                                label: s.label,
+                                count: statusCounts[s.value] ?? 0,
+                            })),
+                            { value: 'ALL', label: 'Semua', count: statusCounts.ALL ?? 0 },
+                        ].map((tab) => {
+                            const isActive = activeStatus === tab.value;
+
+                            return (
+                                <button
+                                    key={tab.value}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    onClick={() => handleTabChange(tab.value)}
+                                    className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+                                        isActive
+                                            ? 'border-primary text-primary'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                                            isActive
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-muted text-muted-foreground'
+                                        }`}
+                                    >
+                                        {tab.count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {requests.data.length === 0 ? (
+                        <div className="p-4">
+                            <EmptyState
+                                icon={ClipboardList}
+                                title="Belum ada permintaan"
+                                description={
+                                    activeStatus !== 'ALL'
+                                        ? 'Tidak ada permintaan dengan status tersebut.'
+                                        : 'Mulai buat draft permintaan pertama untuk kebutuhan toko cabang Anda.'
+                                }
+                                action={
+                                    <Button asChild size="sm" className="h-8 text-xs">
+                                        <Link href="/store/requests/create">
+                                            <Plus className="mr-1.5 size-3.5" />
+                                            Permintaan Baru
+                                        </Link>
+                                    </Button>
+                                }
+                            />
+                        </div>
+                    ) : (
+                        <>
                         <div className="overflow-x-auto">
                             <Table className="w-full border-collapse text-left text-xs">
                                 <TableHeader>
@@ -334,8 +401,9 @@ export default function StoreRequestIndex({
                         <div className="border-t border-border/40 p-3">
                             <PaginationLinks pagination={requests} />
                         </div>
-                    </Card>
-                )}
+                        </>
+                    )}
+                </Card>
             </main>
         </>
     );
@@ -343,7 +411,7 @@ export default function StoreRequestIndex({
 
 StoreRequestIndex.layout = {
     breadcrumbs: [
-        { title: 'Portal Toko Cabang', href: '/store/dashboard' },
-        { title: 'Permintaan Toko', href: '/store/requests' },
+        { title: 'Portal Toko', href: '/store/dashboard' },
+        { title: 'Permintaan (PR)', href: '/store/requests' },
     ],
 };

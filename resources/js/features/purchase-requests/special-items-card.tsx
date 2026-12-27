@@ -22,17 +22,16 @@ type Props = {
 export function SpecialItemsCard({ specialLines, units, errors, setSpecialLines, updateSpecial, previewSampleImage, createKey }: Props) {
     const readOnly = useRecordReadOnly();
     return (
-        <Card className="border-border/70 shadow-2xs">
-            <CardHeader className="border-b border-border/40 px-5 py-3.5">
-                <div className="flex items-center justify-between">
+        <Card className="gap-0 border-border/70 py-0 shadow-2xs">
+            <CardHeader className="border-b border-border/40 px-4 py-2.5">
+                <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                        <Sparkles className="size-4 text-sky-600 dark:text-sky-400" />
-                        <CardTitle className="text-sm font-semibold">
-                            Permintaan Khusus (Non-Katalog /
-                            Custom)
+                        <Sparkles className="size-3.5 text-sky-600 dark:text-sky-400" />
+                        <CardTitle className="text-xs font-semibold">
+                            Permintaan Khusus
                         </CardTitle>
                         {specialLines.length > 0 && (
-                            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
                                 {specialLines.length} item
                             </span>
                         )}
@@ -58,7 +57,7 @@ export function SpecialItemsCard({ specialLines, units, errors, setSpecialLines,
                                 },
                             ])
                         }
-                        className="h-8 gap-1 text-xs font-medium"
+                        className="h-7.5 gap-1 px-2.5 text-xs font-medium"
                     >
                         <Plus className="size-3.5" />
                         Tambah Khusus
@@ -66,19 +65,17 @@ export function SpecialItemsCard({ specialLines, units, errors, setSpecialLines,
                 </div>
             </CardHeader>
 
-            <CardContent className="space-y-3 p-5">
+            <CardContent className="space-y-2.5 p-3.5">
                 {specialLines.length === 0 ? (
-                    <div className="flex items-center justify-center rounded-lg border border-dashed border-border/70 py-7 text-center text-xs text-muted-foreground">
-                        Tidak ada permintaan barang khusus.
-                        Klik &quot;Tambah Kebutuhan
-                        Khusus&quot; jika diperlukan.
+                    <div className="flex items-center justify-center rounded-lg border border-dashed border-border/70 py-4 text-center text-xs text-muted-foreground">
+                        Tidak ada permintaan khusus.
                     </div>
                 ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                         {specialLines.map((line, index) => (
                             <div
                                 key={line.key}
-                                className="rounded-lg border border-border/70 bg-muted/20 p-3.5 transition-colors hover:border-border"
+                                className="rounded-lg border border-border/70 bg-muted/20 p-3 transition-colors hover:border-border"
                             >
                                 {line.existing_item_id !==
                                     null && (
@@ -284,8 +281,8 @@ export function SpecialItemsCard({ specialLines, units, errors, setSpecialLines,
                                     </div>
                                 </div>
 
-                                <div className="mt-3 grid gap-3 rounded-lg border border-dashed border-border/70 bg-background/60 p-3 sm:grid-cols-[7rem_1fr] sm:items-center">
-                                    <div className="flex aspect-square w-28 items-center justify-center overflow-hidden rounded-lg border border-border/70 bg-muted/40">
+                                <div className="mt-2.5 flex items-center gap-3 rounded-lg border border-dashed border-border/70 bg-background/60 p-2.5">
+                                    <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/70 bg-muted/40">
                                         {line.sample_image_url ? (
                                             <img
                                                 src={
@@ -295,26 +292,25 @@ export function SpecialItemsCard({ specialLines, units, errors, setSpecialLines,
                                                 className="size-full object-cover"
                                             />
                                         ) : (
-                                            <ImageIcon className="size-7 text-muted-foreground/60" />
+                                            <ImageIcon className="size-5 text-muted-foreground/60" />
                                         )}
                                     </div>
-                                    <div className="space-y-2">
-                                        <div>
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                        <div className="flex flex-wrap items-baseline gap-x-2">
                                             <Label
                                                 htmlFor={`sample-image-${line.key}`}
                                                 className="text-xs font-medium text-foreground"
                                             >
-                                                Foto Sampel
-                                                (Opsional)
+                                                Foto Sampel (opsional)
                                             </Label>
-                                            <p className="text-xs text-muted-foreground">JPG, PNG, atau WebP · Maksimal 5 MB</p>
+                                            <span className="text-[11px] text-muted-foreground">JPG, PNG, WebP · maks. 5 MB</span>
                                         </div>
                                         <Input
                                             id={`sample-image-${line.key}`}
                                             name={`special_items[${index}][sample_image]`}
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
-                                            className="h-9 cursor-pointer text-xs file:mr-3 file:font-medium"
+                                            className="h-8.5 cursor-pointer text-xs file:mr-3 file:font-medium"
                                             onChange={(
                                                 event,
                                             ) =>

@@ -140,7 +140,7 @@ export default function RequestShow({
 
                 {order && (
                     <Card className="border-border/70 shadow-xs">
-                        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <CardContent className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex min-w-0 items-start gap-3">
                                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-300">
                                     <Truck className="size-5" />
@@ -215,7 +215,7 @@ export default function RequestShow({
 RequestShow.layout = {
     breadcrumbs: [
         { title: 'Portal Toko', href: '/store/dashboard' },
-        { title: 'Permintaan', href: '/store/requests' },
-        { title: 'Detail', href: '#' },
+        { title: 'Permintaan (PR)', href: '/store/requests' },
+        { title: 'Detail Permintaan', href: '#' },
     ],
 };

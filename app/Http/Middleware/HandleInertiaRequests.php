@@ -63,7 +63,8 @@ class HandleInertiaRequests extends Middleware
                 'toast' => fn () => $request->session()->get('toast'),
             ],
             'criticalStock' => fn () => $request->user()
-                ? app(CriticalStockService::class)->getSummaryForUser($request->user())
+                ? ($request->attributes->get('critical_stock_summary')
+                    ?? app(CriticalStockService::class)->getSummaryForUser($request->user()))
                 : ['count' => 0, 'items' => []],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

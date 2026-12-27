@@ -18,7 +18,8 @@ export default function ReportIndex({ report, reportTypes, stores, categories, f
     const [reportOpen, setReportOpen] = useState(() => new URLSearchParams(page.url.split('?')[1] ?? '').get('view') === 'report');
     function openReport(type: string) {
         if (type === report.type) { setReportOpen(true); return; }
-        router.get('/central/reports', { ...filters, report: type, view: 'report' }, { preserveState: true, preserveScroll: true, onSuccess: () => setReportOpen(true) });
+        const { order_id: _orderId, ...sharedFilters } = filters;
+        router.get('/central/reports', { ...sharedFilters, report: type, view: 'report' }, { only: ['report', 'filters'], preserveState: true, preserveScroll: true, onSuccess: () => setReportOpen(true) });
     }
     const exportQuery = reportFilterQuery(filters);
     const store = stores.find((entry) => entry.id === filters.store_id);
@@ -38,7 +39,7 @@ export default function ReportIndex({ report, reportTypes, stores, categories, f
                     <div className="min-w-0 space-y-2">
 
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            <span>{report.period}</span><span aria-hidden="true">·</span><span>{storeLabel}</span>
+                            <span>{report.period_label}: {report.period}</span><span aria-hidden="true">·</span><span>{storeLabel}</span>
                             {category && <><span aria-hidden="true">·</span><span>{category.name}</span></>}
                             {report.is_snapshot && <Badge variant="secondary">Stok Saat Ini</Badge>}
                             <Badge variant="outline">{report.rows.length} baris</Badge>

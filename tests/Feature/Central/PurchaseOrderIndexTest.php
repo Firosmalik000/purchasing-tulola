@@ -62,7 +62,20 @@ class PurchaseOrderIndexTest extends TestCase
             'created_at' => now()->subDays(2),
         ]);
 
-        $response = $this->actingAs($admin)->get(route('central.orders.index'));
+        $this->actingAs($admin)->get(route('central.orders.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('central/orders/index')
+                ->has('orders.data', 1)
+                ->where('filters.status', PurchaseOrderStatus::DRAFT->value)
+                ->where('statusCounts.DRAFT', 1)
+                ->where('statusCounts.COMPLETED', 1)
+                ->where('statusCounts.ORDERED', 1)
+                ->where('statusCounts.ALL', 3)
+                ->where('orders.data.0.id', $draftOrder->id)
+            );
+
+        $response = $this->actingAs($admin)->get(route('central.orders.index', ['status' => 'ALL']));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
@@ -110,7 +123,7 @@ class PurchaseOrderIndexTest extends TestCase
             'created_by' => $admin->id,
         ]);
 
-        $response = $this->actingAs($admin)->get(route('central.orders.index'));
+        $response = $this->actingAs($admin)->get(route('central.orders.index', ['status' => 'ALL']));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page

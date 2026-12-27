@@ -11,6 +11,19 @@ UI: `resources/js/pages/central/inventory/` dan `resources/js/pages/store/invent
 
 ## Implemented current-source capability
 
+### Current working-tree reconciliation — 2026-12-23
+
+- Optimasi performa tanpa mengubah alur/aturan bisnis:
+  - `Store::centralStore()` memeriksa `code = 'HO-JKT'` (unique index) lebih dulu sebelum fallback `LIKE`.
+  - `CriticalStockService::getSummaryForUser()` diubah ke SQL `LEFT JOIN` (tanpa hidrasi seluruh model `Item`), dan `CentralDashboardController` membagikan hasilnya ke `HandleInertiaRequests` via `$request->attributes` agar tidak berjalan 2×.
+  - `InventoryController::index()` memakai `Store::centralStore()`, rentang timestamp penuh (mengganti `whereDate`), `LEFT JOIN` untuk filter status stok, serta pagination grup mutasi di SQL sebelum eager-load.
+  - `CentralStockAvailability::available()` memakai `SUM` + `GROUP BY` pada jalur baca (`$lock = false`), sambil mempertahankan query `lockForUpdate()` saat transaksi reservasi/approval (`$lock = true`).
+  - `InventoryController::index()` mengubah `allItems` dan `suppliers` ke `Inertia::optional()`; UI memuatnya saat drawer *Tambah Stok* dibuka serta menambahkan `only: ['items', 'movements', 'filters']` pada perpindahan tab. `ItemController` membatasi kolom `categories`/`units`, `PurchaseOrderController` mengganti `whereDate('order_date', ...)` menjadi range langsung, `reports/index.tsx` memakai `only: ['report', 'filters']`, dan `manage-passkeys.tsx` memakai `only: ['passkeys']`.
+- Drawer *Sesuaikan Stok Barang* di `/central/inventory` dirapikan menjadi 2 mode: `+ Tambah Stok` (`STOCK_IN`, `increment: true`, `min:1`) dan `= Set Stok Opname` (`CORRECTION`, `MANUAL_UPDATE`, `OPENING_BALANCE`, `OTHER`), lengkap dengan ringkasan live `Saat Ini`, `Perubahan`, dan `Stok Akhir`. Jenis tidak valid (`ORDER_RECEIVED`, `DISTRIBUTION_OUT`) dihapus dari drawer dan tetap di filter riwayat mutasi. `UpdateStoreStockRequest` mengizinkan `STOCK_IN` (`min:1`) dan `InventoryController::updateStock` meneruskan `increment: $type === STOCK_IN`.
+- Tab `history` (`Riwayat Transaksi Stok`) di `/central/inventory` diubah dari `Timeline` menjadi datatable (`Table` + `DataTableRow` + `PaginationLinks`) dengan kolom `#`, `Referensi & Tanggal`, `Barang & SKU`, `Tipe`, `Perubahan` (`sebelum → sesudah` untuk mutasi tunggal), `Alasan & Oleh`, dan aksi `Detail Transaksi`. Import `Timeline` yang tak terpakai dihapus.
+- Verifikasi drawer stok: `InventoryManagementTest` 16 passed / 151 assertions, Pint passed, `request-form.test.tsx` 21 passed / 97 expect() calls.
+- Verifikasi terarah: 54 test / 1545 assertions lulus (batch 1) dan 53 test / 1474 assertions lulus (batch 2: `InventoryManagementTest`, `MasterDataManagementTest`, `InternalPurchasingWorkflowTest`, `ManagementReportTest`), `bun run check` (`tsc --noEmit`) lulus, Pint lulus, `git diff --check` lulus. Belum menjalankan `composer ci:check` penuh atau `bun run build`.
+
 ### Current working-tree reconciliation — 2026-11-29
 
 - Gate koreksi nama: composer ci:check exit 0; 217 feature / 2883 assertions dan
